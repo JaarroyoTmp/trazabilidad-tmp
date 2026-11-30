@@ -337,7 +337,7 @@
 <script type="module" src="./config.mjs"></script>
 
 <script type="module">
-  import { controlaPorMT16, fechaVigenciaInstrumento, esNoAptoMT16 } from "./vigencia_instrumento.mjs";
+  import { controlaPorMT16, fechaVigenciaInstrumento, esNoApto, esAptoMT17 } from "./vigencia_instrumento.mjs?v=mt17-agenda";
   const supabase = window.supabase;
 
   const el = (id) => document.getElementById(id);
@@ -404,7 +404,7 @@
   }
 
   function estadoKey(inst){
-    if(esNoAptoMT16(inst)) return 'bad';
+    if(esNoApto(inst)) return 'bad';
     const prox = fechaProxima(inst);
     if(!prox) return 'nodata';
 
@@ -423,9 +423,9 @@
   function estadoTag(inst){
     const k = estadoKey(inst);
     if(k === 'nodata') return "<span class='tag info'>Sin fecha</span>";
-    if(k === 'bad') return "<span class='tag bad'>" + (esNoAptoMT16(inst) ? 'NO APTO' : controlaPorMT16(inst) ? 'Verificación vencida' : 'Calibración vencida') + "</span>";
+    if(k === 'bad') return "<span class='tag bad'>" + (esNoApto(inst) ? 'NO APTO' : controlaPorMT16(inst) ? 'Verificación vencida' : 'Calibración vencida') + "</span>";
     if(k === 'warn') return "<span class='tag warn'>Próxima</span>";
-    return "<span class='tag ok'>En regla</span>";
+    return "<span class='tag ok'>" + (esAptoMT17(inst) ? "APTO" : "En regla") + "</span>";
   }
 
   function propietarioNombre(inst){
@@ -636,6 +636,8 @@
         propietario_id,
         estado,
         tipo_calibracion,
+        fecha_calibracion,
+        fecha_calibracion_apta_mt17,
         fecha_proxima_calibracion,
         proxima_calibracion,
         familia_id,

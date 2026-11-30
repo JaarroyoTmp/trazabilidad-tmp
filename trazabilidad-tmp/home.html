@@ -850,7 +850,7 @@
 <!-- SCRIPT PRINCIPAL DASHBOARD (KPIs + MOVIMIENTOS) -->
 <script type="module">
 import { loadAllInstruments } from "./instrumentos_loader.mjs";
-import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=20261126-inventario";
+import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
   const supabase = window.supabase;
 
 
@@ -1427,7 +1427,7 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
     if (codigos.length > 0){
       const { data: insts, error: errInst } = await supabase
         .from("instrumentos")
-        .select("codigo, estado, fecha_proxima_calibracion, proxima_calibracion, familia_id, fecha_proxima_verificacion")
+        .select("codigo, estado, fecha_calibracion, fecha_calibracion_apta_mt17, fecha_proxima_calibracion, proxima_calibracion, familia_id, fecha_proxima_verificacion")
         .in("codigo", codigos);
 
       if (!errInst && insts){

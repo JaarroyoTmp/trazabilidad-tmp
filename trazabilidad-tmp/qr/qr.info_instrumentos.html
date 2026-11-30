@@ -815,7 +815,7 @@
 <script type="module" src="../config.mjs"></script>
 
 <script type="module">
-  import { controlaPorMT16, fechaVigenciaInstrumento, esNoAptoMT16 } from "../vigencia_instrumento.mjs";
+  import { controlaPorMT16, fechaVigenciaInstrumento, esNoApto, esAptoMT17 } from "../vigencia_instrumento.mjs?v=mt17-agenda";
   const supa = window.supabase;
 
   let codigo = new URLSearchParams(window.location.search).get("codigo");
@@ -978,10 +978,11 @@
     // estado
     const mt16 = controlaPorMT16(inst);
     const tipoControl = mt16 ? "Verificación MT16" : "Calibración";
-    const prox = mt16 ? fechaVigenciaInstrumento(inst) : inst.fecha_proxima_calibracion;
-    const est = esNoAptoMT16(inst)
+    const prox = fechaVigenciaInstrumento(inst);
+    const est = esNoApto(inst)
       ? {clase:"bad", texto:"NO APTO", detalle:tipoControl, icono:"⛔", dias:null}
       : computeEstado(prox);
+    if (est.clase === "ok" && esAptoMT17(inst)) est.texto = "APTO";
     const pill = document.getElementById("heroStatusPill");
     pill.className = "pill " + est.clase;
     document.getElementById("heroStatusLabel").textContent = `${est.icono} ${est.texto}`;
@@ -996,7 +997,7 @@
     setText("calBoxTitle", `${est.icono} ${est.texto}`);
     setText(
       "calBoxText",
-      esNoAptoMT16(inst) ? "Verificación MT16 con resultado NO APTO."
+      esNoApto(inst) ? `${tipoControl} con resultado NO APTO.`
         : est.dias === null ? `${tipoControl} sin fecha de próximo control.`
         : est.dias < 0 ? `${tipoControl} vencida hace ${Math.abs(est.dias)} días.`
         : `${tipoControl} vigente. Próximo control en ${est.dias} días.`

@@ -9,15 +9,25 @@ export function fechaVigenciaInstrumento(instrumento) {
   return instrumento?.fecha_proxima_calibracion || instrumento?.proxima_calibracion || null;
 }
 
+export function esNoApto(instrumento) {
+  return String(instrumento?.estado ?? "").trim().toUpperCase() === "NO APTO";
+}
+
 export function esNoAptoMT16(instrumento) {
-  return controlaPorMT16(instrumento) && String(instrumento.estado || "").trim().toUpperCase() === "NO APTO";
+  return controlaPorMT16(instrumento) && esNoApto(instrumento);
+}
+
+export function esAptoMT17(instrumento) {
+  return !controlaPorMT16(instrumento) && !esNoApto(instrumento) &&
+    Boolean(instrumento?.fecha_calibracion_apta_mt17) &&
+    instrumento.fecha_calibracion_apta_mt17 === instrumento.fecha_calibracion;
 }
 
 const FORMATO_DIA_MADRID = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit"
 });
 
-export const CAMPOS_INVENTARIO = "codigo, descripcion, estado, ubicacion_id, ubicacion_actual, ubicacion, familia_id, fecha_calibracion, fecha_proxima_calibracion, proxima_calibracion, fecha_ultima_verificacion, fecha_proxima_verificacion";
+export const CAMPOS_INVENTARIO = "codigo, descripcion, estado, ubicacion_id, ubicacion_actual, ubicacion, familia_id, fecha_calibracion, fecha_proxima_calibracion, proxima_calibracion, fecha_ultima_verificacion, fecha_proxima_verificacion, fecha_calibracion_apta_mt17";
 
 export function esEquipoRetirado(instrumento) {
   const estado = String(instrumento?.estado ?? "").trim().toUpperCase();
@@ -46,12 +56,13 @@ function diaCivil(value) {
 
 export function estadoVigencia(instrumento, hoy = new Date()) {
   const fecha = diaCivil(fechaVigenciaInstrumento(instrumento));
-  if (String(instrumento?.estado ?? "").trim().toUpperCase() === "NO APTO") {
+  if (esNoApto(instrumento)) {
     return { key: "FUERA", motivo: "NO_APTO", texto: "NO APTO", fecha };
   }
-  if (!fecha) return { key: "FUERA", motivo: "SIN_FECHA", texto: "SIN FECHA · FUERA", fecha: null };
+  const apto = esAptoMT17(instrumento);
+  if (!fecha) return { key: "FUERA", motivo: "SIN_FECHA", texto: apto ? "APTO · SIN FECHA PRÓXIMA" : "SIN FECHA · FUERA", fecha: null };
   const dias = (Date.parse(fecha) - Date.parse(FORMATO_DIA_MADRID.format(hoy))) / 86400000;
   if (dias < 0) return { key: "FUERA", motivo: "VENCIDO", texto: "FUERA DE PLAZO", fecha };
-  if (dias <= 30) return { key: "PROXIMA", motivo: "PROXIMA", texto: "PRÓXIMA", fecha };
-  return { key: "OK", motivo: "VIGENTE", texto: "OK", fecha };
+  if (dias <= 30) return { key: "PROXIMA", motivo: "PROXIMA", texto: apto ? "APTO · PRÓXIMA" : "PRÓXIMA", fecha };
+  return { key: "OK", motivo: "VIGENTE", texto: apto ? "APTO" : "OK", fecha };
 }
