@@ -850,6 +850,7 @@
 <!-- SCRIPT PRINCIPAL DASHBOARD (KPIs + MOVIMIENTOS) -->
 <script type="module">
 import { loadAllInstruments } from "./instrumentos_loader.mjs";
+import { rutaMetrologica } from "./ruta_metrologica.mjs";
 import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
   const supabase = window.supabase;
 
@@ -1213,11 +1214,12 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
     const cal = estadoCalibracionFromInstrumento(inst);
     const chip = `<span class="calib-chip ${cal.clase}">${escapeHome(cal.estado)}</span>`;
     const prox = estadoVigencia(inst).fecha;
+    const control = controlaPorMT16(inst) ? " · MT16" : rutaMetrologica(inst).module === "MT17" ? " · MT17" : "";
     return `<tr>
       <td><strong>${escapeHome(inst.codigo || "")}</strong></td>
       <td title="${escapeHome(inst.descripcion || "-")}">${escapeHome(inst.descripcion || "-")}</td>
       <td>${chip}</td>
-      <td>${formatDateOnly(prox)}${controlaPorMT16(inst) ? " · MT16" : ""}</td>
+      <td>${formatDateOnly(prox)}${control}</td>
       <td><a class="btn" href="/qr/qr.info_instrumentos.html?codigo=${encodeURIComponent(inst.codigo || "")}">Ver ficha</a></td>
     </tr>`;
   }
