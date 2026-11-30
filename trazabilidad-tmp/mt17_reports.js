@@ -43,10 +43,11 @@ const format = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 9});
 const mm = value => Number.isFinite(value) ? format.format(value) : '—';
 const status = accepted => accepted ? 'APTO' : 'NO APTO';
 
-function reportDocument(record, title, content) {
+function reportDocument(record, title, content, scope = '') {
   const reportNumber = mt17ReportNumber(record);
   const date = record.fecha.split('-').reverse().join('/');
   const result = record.resultado;
+  const isTrial = result === 'PENDIENTE';
   const decisionClass = result === 'APTO' ? 'pass' : result === 'NO APTO' ? 'fail' : 'pending';
   return `<!doctype html>
 <html lang="es">
@@ -68,8 +69,14 @@ body{margin:0;background:#e8edf2;color:#1b2d3e;font:10pt/1.4 Arial,Helvetica,san
 h1{margin:2px 0;font-size:18pt;line-height:1.15;color:#173653}
 .report-title p{margin:4px 0 0;font-variant-numeric:tabular-nums}
 .result{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4mm 0;padding:2.5mm 3mm;border:1px solid #c7d5e2;background:#eef4fa;border-radius:4px;break-inside:avoid}
+.result-scope{margin:2px 0 0;font-weight:bold}
 .result strong{padding:3px 9px;font-size:11pt;border:1px solid currentColor;border-radius:4px}
 .pass{color:#165f38;background:#e8f5ec}.fail{color:#9c2230;background:#fcebed}.pending{color:#744a0b;background:#fff3d7}
+.document-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;margin:3mm 0}
+.document-fields p{margin:2px 0}
+.document-fields b,.authorization b{color:#173653}
+.authorization{break-inside:avoid}
+.authorization p{margin:3px 0}
 h2,h3{break-after:avoid;color:#173653;line-height:1.2}
 h2{font-size:12pt;border-bottom:1px solid #c4d4e2;padding-bottom:3px;margin:15px 0 6px}
 h3{font-size:10pt;margin:12px 0 5px}
@@ -80,7 +87,13 @@ th{background:#eef4fa;color:#173653}tr{break-inside:avoid}thead{display:table-he
 th:first-child,td:first-child{text-align:left}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid #c4d4e2;margin-top:16px;padding-top:6px;font-size:8pt;color:#405b72;break-inside:avoid}
 @media screen and (max-width:720px){.sheet{margin:8px;padding:14px}.report-header{grid-template-columns:100px minmax(0,1fr);gap:12px}.table-wrap{overflow-x:auto}.table-wrap table{min-width:460px}h1{font-size:15pt}}
-@media print{body{background:white;font-size:9pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}.toolbar{display:none}.sheet{max-width:none;margin:0;padding:0}th,td{padding:3px}.report-header{break-inside:avoid}}
+@media print{
+  body{background:white;font-size:9pt;line-height:1.28;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .toolbar{display:none}.sheet{max-width:none;margin:0;padding:0}
+  .report-header{padding-bottom:3mm;break-inside:avoid}.result{margin:3mm 0;padding:2mm 3mm}
+  h2{margin:9px 0 4px}h3{margin:7px 0 4px}p{margin:3px 0 5px}
+  th,td{padding:3px}footer{margin-top:9px}
+}
 </style>
 </head>
 <body>
@@ -88,11 +101,27 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;bo
 <article class="sheet">
 <header class="report-header">
   <div class="brand"><img alt="Talleres Mecánicos Paramio" width="136" height="41" src="${paramioReportLogo}"></div>
-  <div class="report-title"><span>CONTROL METROLÓGICO · MT17</span><h1>${escape(title)}</h1><p>${escape(reportNumber)} · ${escape(date)}</p></div>
+  <div class="report-title"><span>CONTROL METROLÓGICO · MT17</span><h1>${escape(title)}</h1><p>${escape(reportNumber)}</p></div>
 </header>
-<div class="result"><span>Equipo ${escape(record.equipo_snapshot.codigo)} · Resultado</span><strong class="${decisionClass}">${escape(result)}</strong></div>
+<div class="document-fields">
+  <p><b>${isTrial ? 'Fecha del ensayo' : 'Fecha de calibración'}</b> · ${escape(date)}</p>
+  <p><b>Realizado por</b> · ${escape(record.datos.operario || 'Sin identificar')}</p>
+  <p><b>Laboratorio</b> · Talleres Mecánicos Paramio</p>
+  <p><b>Dirección del laboratorio</b> ____________________</p>
+  <p><b>Lugar de realización</b> ________________________</p>
+  <p><b>Solicitante interno / contacto</b> __________________</p>
+</div>
+<div class="result">
+  <div><span>Equipo ${escape(record.equipo_snapshot.codigo)} · Resultado</span>${scope ? `<p class="result-scope">${escape(scope)}</p>` : ''}</div>
+  <strong class="${decisionClass}">${escape(result)}</strong>
+</div>
 ${content}
-<footer><span>Talleres Mecánicos Paramio · Control metrológico interno</span><span>${escape(reportNumber)}</span></footer>
+<section class="authorization">
+  <h2>Autorización del documento</h2>
+  <p><b>Autorizado por</b> ________________________ &nbsp; <b>Fecha de emisión</b> ______________</p>
+  <p><b>Firma / referencia de autorización</b> ____________________________</p>
+</section>
+<footer><span>Talleres Mecánicos Paramio · Control metrológico interno</span><span>Fin del documento · ${escape(reportNumber)}</span></footer>
 </article>
 </body>
 </html>`;
@@ -105,7 +134,7 @@ function reportTable(title, headers, rows) {
 
 function buildCalibratorReport(record) {
   const {equipo_snapshot: equipo, datos} = record;
-  const {operario, ambiente, patron, criterio, evaluacion, lecturas} = datos;
+  const {ambiente, patron, criterio, evaluacion, lecturas} = datos;
   const fmtDate = date => date.split('-').reverse().join('/');
   const result = flag => flag ? 'Cumple' : 'No cumple';
   const measurements = evaluacion.points.map((point, i) => [
@@ -118,11 +147,11 @@ function buildCalibratorReport(record) {
   return reportDocument(record, 'Informe de calibración de reloj comparador', `
 <h2>Identificación del equipo</h2>
 <p>Equipo ${escape(equipo.codigo)} · ${escape(equipo.descripcion)} · ${escape(equipo.fabricante)}.
-Rango de la ficha 0–${mm(datos.equipo.alcanceMm)} mm · División de escala ${mm(criterio.divisionMm)} mm · Operario ${escape(operario)}.</p>
-<p>Alcance del informe: ${criterio.points.map(mm).join(' / ')} mm. El dictamen corresponde a estos tres puntos.</p>
+Rango de la ficha 0–${mm(datos.equipo.alcanceMm)} mm · División de escala ${mm(criterio.divisionMm)} mm.</p>
+<p>Los resultados corresponden al equipo identificado y a los puntos indicados.</p>
 <p>Mayor |corrección| ${mm(evaluacion.maxCorrectionMm)} mm · Mayor U ${mm(evaluacion.maxExpandedMm)} mm.</p>
 <h2>Método y trazabilidad</h2>
-<p>${escape(criterio.document)}. Patrón ${escape(patron.nombre)} · ${escape(patron.codigo)} ·
+<p>${escape(criterio.document)}. Adaptación del montaje descrito en el capítulo 5: banco en lugar de calas. Patrón ${escape(patron.nombre)} · ${escape(patron.codigo)} ·
 Certificado ${escape(patron.certificado)}, válido hasta ${escape(fmtDate(patron.hasta))}. Se utiliza la envolvente Us para corrección global nula.</p>
 <p>Montaje y puesta a cero comprobados · Inicio ${mm(ambiente.temperatura[0])} °C y ${mm(ambiente.humedad[0])} % HR ·
 Cierre ${mm(ambiente.temperatura[1])} °C y ${mm(ambiente.humedad[1])} % HR.</p>
@@ -133,13 +162,14 @@ ${reportTable('Corrección, incertidumbre y decisión', ['Nominal (mm)','C patr�
 U = k × √[(Us patrón / k patrón)² + s²/5 + D²/3].
 s es la desviación típica muestral y D el valor de división de escala registrado. Factor de cobertura k = ${mm(evaluacion.k)} para cinco lecturas.</p>
 <p>APTO si en los tres puntos |corrección| ≤ ${mm(criterio.limitMm)} mm y U ≤ ${mm(criterio.maxExpandedMm)} mm.
-Cada límite se comprueba por separado según la pauta Calibrator.</p>`);
+Cada límite se comprueba por separado según la pauta Calibrator.</p>`,
+  `Dictamen limitado a los puntos calibrados de ${evaluacion.points.map(point => mm(point.nominalMm)).join(' / ')} mm.`);
 }
 
 export function buildMT17Report(record) {
   if (record.datos.version === 4) return buildCalibratorReport(record);
   const {equipo_snapshot: equipment, datos} = record;
-  const {operario, ambiente, patron, criterio, evaluacion, recorrido, repetibilidad, equipo} = datos;
+  const {ambiente, patron, criterio, evaluacion, recorrido, repetibilidad, equipo} = datos;
   const automatic = datos.version >= 2;
   const pending = record.resultado === 'PENDIENTE';
   const title = pending ? 'Registro de ensayo de reloj comparador' : 'Informe de calibración de reloj comparador';
@@ -165,9 +195,9 @@ export function buildMT17Report(record) {
   return reportDocument(record, title, `
 <h2>Identificación del equipo</h2>
 <p>Equipo ${escape(equipment.codigo)} · ${escape(equipment.descripcion)} · ${escape(equipment.fabricante)}<br>
-Rango 0–${mm(equipo.alcanceMm)} mm · División de escala ${mm(equipo.divisionMm)} mm · Operario ${escape(operario)}</p>
+Rango 0–${mm(equipo.alcanceMm)} mm · División de escala ${mm(equipo.divisionMm)} mm</p>
 ${pending ? `<p>Ensayo pendiente de dictamen de conformidad.</p><ul>${(datos.pendientes ?? []).map(reason => `<li>${escape(reason)}</li>`).join('')}</ul>`
-  : `<p>Mayor |corrección| + U: ${mm(evaluacion.maxGuardedMm)} mm · Mayor U: ${mm(evaluacion.maxExpandedMm)} mm</p>`}
+  : `<p>Los resultados corresponden al equipo identificado y a los puntos del recorrido consignados.</p><p>Mayor |corrección| + U: ${mm(evaluacion.maxGuardedMm)} mm · Mayor U: ${mm(evaluacion.maxExpandedMm)} mm</p>`}
 ${evaluacion?.comparablePoints ? `<p>Diferencia máxima subida/bajada: ${mm(evaluacion.maxHysteresisMm)} mm en ${evaluacion.comparablePoints} posiciones coincidentes.</p>` : ''}
 ${datos.ensayo_origen ? `<p>Identificador del ensayo de origen: ${escape(datos.ensayo_origen)}.</p>` : ''}
 <h2>Método y trazabilidad</h2>

@@ -1,4 +1,4 @@
-import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=informe-paramio';
+import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=control-documental';
 import {loadCloudMT16, mt16Access} from './mt16_cloud.js';
 
 const el = id => document.getElementById(id);
