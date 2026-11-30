@@ -318,7 +318,10 @@ export async function resolveMT16VerificationAutomation(client, equipment, famil
 }
 
 export function parseMT16VerificationDesignation(raw) {
-  const designation = String(raw || '').toUpperCase()
+  const marking = String(raw ?? '').trim();
+  // Some inventory entries omit M but retain the diameter, pitch and metric class.
+  const metricWithoutPrefix = /^\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*-?\s*[1-9][HG]$/i.test(marking);
+  const designation = (metricWithoutPrefix ? 'M' + marking : marking).toUpperCase()
     .replace(/\b(\d+)\.\s+(?=\d+\/\d+)/g, '$1 ')
     .replace(/[\\"'“”″]+/g, ' ')
     .replace(/\bR\s*\.\s*(?=\d)/g, 'R ')
@@ -343,6 +346,7 @@ export function parseMT16VerificationDesignation(raw) {
     }
   }
   const result = parseThreadDesignation(normalized);
+  if (metricWithoutPrefix) result.raw = marking;
   if (result.thread_system === 'BSPP_ISO228') {
     const gaugeSize = result.nominal_label?.replace(/^G /, '');
     const row = BSP_THREAD_TABLE[gaugeSize];
