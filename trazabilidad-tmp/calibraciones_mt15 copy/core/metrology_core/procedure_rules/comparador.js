@@ -150,8 +150,11 @@ const CALIBRATOR_PROFILES = new Map([
 export const CALIBRATOR_COUNT = 5;
 
 export function comparadorCalibratorProfile(equipment, plan) {
-  const profile = CALIBRATOR_PROFILES.get(String(equipment.codigo).trim().toUpperCase());
-  return profile?.divisionMm === plan.scaleDivisionMm && profile.points.at(-1) <= plan.max ? profile : null;
+  const registered = CALIBRATOR_PROFILES.get(String(equipment.codigo).trim().toUpperCase());
+  if (registered?.divisionMm === plan.scaleDivisionMm && registered.points.at(-1) <= plan.max) return registered;
+  const points = CALIBRATOR_CENTESIMAL.points;
+  if (points.at(-1) > plan.max) return null;
+  return {points, divisionMm:plan.scaleDivisionMm, limitMm:null, maxExpandedMm:null, document:null};
 }
 
 export function evaluateComparadorCalibrator({profile, readings, certificate = trimos1288GeneralU}) {
@@ -159,6 +162,8 @@ export function evaluateComparadorCalibrator({profile, readings, certificate = t
       readings.some(series => series.length !== CALIBRATOR_COUNT || series.some(value => !Number.isFinite(value)))) return null;
   // MT-15 cap. 1, rev. 04, table for νef = n − 1 = 4.
   const k = 2.87;
+  const hasCriterion = Boolean(profile.document) && Number.isFinite(profile.limitMm) && profile.limitMm > 0 &&
+    Number.isFinite(profile.maxExpandedMm) && profile.maxExpandedMm > 0;
   const points = readings.map((series, i) => {
     const nominalMm = profile.points[i];
     const reference = certificate(nominalMm);
@@ -175,11 +180,12 @@ export function evaluateComparadorCalibrator({profile, readings, certificate = t
     const expandedMm = k * Math.hypot(bankStandardMm, resolutionStandardMm, repeatStandardMm);
     return {nominalMm, meanMm, deviationMm, correctionMm, expandedMm, bankStandardMm, resolutionStandardMm, repeatStandardMm,
       referenceCorrectionMm, bankExpandedMm:reference.U_mm, bankK:reference.k,
-      correctionAccepted:Math.abs(correctionMm) <= profile.limitMm + 1e-12,
-      uncertaintyAccepted:expandedMm <= profile.maxExpandedMm + 1e-12};
+      correctionAccepted:hasCriterion ? Math.abs(correctionMm) <= profile.limitMm + 1e-12 : null,
+      uncertaintyAccepted:hasCriterion ? expandedMm <= profile.maxExpandedMm + 1e-12 : null};
   });
   if (points.some(point => !point || !Number.isFinite(point.correctionMm) || !Number.isFinite(point.expandedMm))) return null;
-  return {k, points, resultado:points.every(p => p.correctionAccepted && p.uncertaintyAccepted) ? 'APTO' : 'NO APTO',
+  const resultado = hasCriterion ? (points.every(p => p.correctionAccepted && p.uncertaintyAccepted) ? 'APTO' : 'NO APTO') : null;
+  return {k, points, resultado,
     maxCorrectionMm:Math.max(...points.map(p => Math.abs(p.correctionMm))),
     maxExpandedMm:Math.max(...points.map(p => p.expandedMm))};
 }

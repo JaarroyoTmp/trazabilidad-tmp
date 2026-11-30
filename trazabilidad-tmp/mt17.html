@@ -52,7 +52,7 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
   <nav aria-label="Navegación"><a class="btn" href="calibraciones.html">← Centro de Calibración</a></nav>
   <section class="box" aria-labelledby="title">
     <h1 id="title">MT17 · Comparadores / relojes</h1>
-    <p class="notice">Calibración de comparadores mecánicos centesimales y milesimales con pauta Calibrator o CEM DI‑010 según el equipo. Registra las lecturas y las condiciones del ensayo. MT17 calcula el resultado con los datos del equipo y del patrón.</p>
+    <p class="notice">Calibración de comparadores mecánicos centesimales y milesimales con cinco lecturas del reloj por punto según la pauta Calibrator. Registra las lecturas y las condiciones del ensayo. MT17 calcula el resultado con los datos del equipo y del patrón.</p>
     <h2>Buscar equipo</h2>
     <form id="equipment-form" class="search">
       <label for="equipment-query">Código, descripción o fabricante
@@ -66,6 +66,7 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
     </label>
     <fieldset id="worksheet" aria-label="Calibración del equipo" hidden>
     <p id="equipment-summary" class="equipment-summary"></p>
+    <p id="equipment-method" class="equipment-summary" role="status"></p>
     <h2>Preparación</h2>
     <p><strong>Patrón</strong> · Trimos TELMA 500 · 1288 en TMP · 1288-5 en Calibrator · Certificado C-11377.00002</p>
     <p id="bank-capability"></p>
@@ -145,7 +146,7 @@ import "./config.mjs";
 import { mt16Access } from "./mt16_cloud.js";
 import { downloadMT17, loadCloudMT17, mt17ReportNumber, publishMT17 } from "./mt17_reports.js?v=referencias";
 import "./mt16_cloud_access.js?v=informes";
-import { COMPARADOR_DI010_REPEAT_COUNT as repeatCount, comparadorDI010Pair, comparadorDI010Plan, comparadorDI010Repeatability, evaluateComparadorDI010, isMechanicalComparatorRecord, CALIBRATOR_COUNT, comparadorCalibratorProfile, evaluateComparadorCalibrator, resolveComparadorBudget, resolveComparadorCriterion } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/comparador.js?v=calibrator";
+import { COMPARADOR_DI010_REPEAT_COUNT as repeatCount, comparadorDI010Pair, comparadorDI010Plan, comparadorDI010Repeatability, evaluateComparadorDI010, isMechanicalComparatorRecord, CALIBRATOR_COUNT, comparadorCalibratorProfile, evaluateComparadorCalibrator, resolveComparadorBudget, resolveComparadorCriterion } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/comparador.js?v=pauta-comun";
 
 const $ = id => document.getElementById(id);
 const format = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 6 });
@@ -285,7 +286,7 @@ function showSave(result) {
  } else if (previous) {
   $("save-status").textContent = "Cambios pendientes de guardar.";
  }
- $("save").textContent = result || calibratorProfile ? "Guardar calibración" : "Guardar ensayo";
+ $("save").textContent = result || calibratorProfile ? "Guardar calibración" : "Guardar ensayo pendiente";
  $("save").disabled = !prepared || saving || Boolean(saved);
  $("download").textContent = saved?.record.resultado === "PENDIENTE" ? "Descargar registro" : "Descargar informe";
  $("download").disabled = !saved;
@@ -318,13 +319,16 @@ function updateCalibrator() {
  const ambient = temperatures.every(Number.isFinite) && humidities.every(h => h >= 0 && h <= 100);
  const reasons = [];
  if (!evaluation) reasons.push("15 lecturas del reloj.");
+ if (!calibratorProfile.document) reasons.push("Criterio de aceptación documentado del equipo.");
  if (!$("setup").checked || !$("zero").checked) reasons.push("Comprobación del montaje y la puesta a cero.");
  if (!ambient) reasons.push("Temperatura y humedad al inicio y al cierre.");
  if (!dateValid(date) || !operator) reasons.push("Fecha de calibración y operario.");
  else if (!bankValid) reasons.push("Certificado del patrón que cubra la fecha indicada.");
  const result = reasons.length ? null : evaluation.resultado;
  $("progress").textContent = `${count}/${calibratorProfile.points.length * CALIBRATOR_COUNT} lecturas registradas.`;
- $("criterion-summary").textContent = `${calibratorProfile.document} · Corrección ±${display(calibratorProfile.limitMm)} mm · U máxima ${display(calibratorProfile.maxExpandedMm)} mm.`;
+ $("criterion-summary").textContent = calibratorProfile.document
+  ? `${calibratorProfile.document} · Corrección ±${display(calibratorProfile.limitMm)} mm · U máxima ${display(calibratorProfile.maxExpandedMm)} mm.`
+  : "Criterio de aceptación pendiente para este equipo.";
  $("calculation-summary").textContent = evaluation
   ? `Mayor |corrección|: ${display(evaluation.maxCorrectionMm)} mm · Mayor U: ${display(evaluation.maxExpandedMm)} mm · k = ${display(evaluation.k)}` : "";
  $("calibrator-calculation").hidden = !evaluation;
@@ -434,6 +438,23 @@ async function saveCalibration() {
  }
 }
 
+function showEquipmentMethod(equipment) {
+ const status = $("equipment-method");
+ if (calibratorProfile) {
+  status.className = calibratorProfile.document ? "equipment-summary" : "notice";
+  status.textContent = `Pauta Calibrator · ${CALIBRATOR_COUNT} lecturas por punto · ${calibratorProfile.points.map(display).join(" / ")} mm.` +
+   (calibratorProfile.document ? "" : " Falta el criterio de aceptación del equipo. Las lecturas se conservan como borrador en este navegador hasta poder emitir el dictamen.");
+  return;
+ }
+ const pending = [
+  ...(!resolveComparadorCriterion(equipment, plan) ? ["criterio de aceptación del equipo"] : []),
+  ...(!budget ? ["presupuesto de incertidumbre del montaje (deriva del Trimos y alineación)"] : [])
+ ];
+ status.className = pending.length ? "notice" : "equipment-summary";
+ status.textContent = "CEM DI-010 · Recorrido en subida y bajada y tomas de repetibilidad." +
+  (pending.length ? ` Solo podrás guardar un ensayo pendiente. Falta ${pending.join(" y ")}.` : "");
+}
+
 function selectEquipment(equipment) {
  if (saving || activeEquipment?.id === equipment.id) return;
  const nextPlan = comparadorDI010Plan(equipment);
@@ -441,13 +462,21 @@ function selectEquipment(equipment) {
   $("equipment-status").textContent = "La ficha necesita un rango desde 0 en mm y una división de escala de 0,01 o 0,001 mm.";
   return;
  }
+ const nextProfile = recoveringDI010 ? null : comparadorCalibratorProfile(equipment, nextPlan);
+ if (!recoveringDI010 && !nextProfile) {
+  $("equipment-status").textContent = "El último punto de la pauta común queda fuera del rango de este equipo. Hace falta una pauta para su rango.";
+  return;
+ }
  waitingForAccess = false;
  sourceRecord = undefined;
  $("reports").href = "certificados.html";
- $("save-status").textContent = "El registro se conserva en Supabase al guardar.";
+ $("save-status").textContent = nextProfile && !nextProfile.document
+  ? "Borrador en este navegador. El guardado en Supabase requiere un criterio de aceptación documentado."
+  : "El registro se conserva en Supabase al guardar.";
  activeEquipment = equipment;
  plan = nextPlan;
- calibratorProfile = recoveringDI010 ? null : comparadorCalibratorProfile(equipment, plan);
+ calibratorProfile = nextProfile;
+ showEquipmentMethod(equipment);
  const url = new URL(location.href);
  url.searchParams.set("codigo", equipment.codigo);
  history.replaceState(null, "", url);
