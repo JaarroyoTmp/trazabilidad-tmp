@@ -403,7 +403,7 @@
           <div>
             <div class="field-row">
               <span class="field-label">Código:</span>
-              <span class="field-value mono" id="instCodigo">—</span>
+              <span class="field-value mono" id="instCodigo">—</span><equipo-qr id="qrCalibracion"></equipo-qr>
             </div>
             <div class="field-row">
               <span class="field-label">Descripción:</span>
@@ -532,6 +532,7 @@
 </div>
 
 <script type="module">
+import { ponerQrEquipo } from "./equipo_qr.mjs";
   const supabase = window.supabase || null;
   const qs = new URLSearchParams(location.search);
   const certId = qs.get("id") || "";
@@ -598,6 +599,7 @@
 
     // Instrumento
     $("instCodigo").textContent    = inst.codigo || "—";
+    ponerQrEquipo($("qrCalibracion"),inst.codigo);
     $("instDesc").textContent      = inst.descripcion || "—";
     $("instFabTipo").textContent   = inst.fabricante_tipo || inst.fabricante || "—";
     $("instRango").textContent     = inst.rango || "—";

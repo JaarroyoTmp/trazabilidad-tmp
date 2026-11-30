@@ -101,6 +101,7 @@
 <script type="module" src="config.mjs"></script>
 
 <script type="module">
+import { equipoQrHtml } from "./equipo_qr.mjs";
 import { loadAllInstruments } from "./instrumentos_loader.mjs";
 import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
 
@@ -177,7 +178,7 @@ async function cargar(){
       const tr = document.createElement("tr");
 
       tr.innerHTML = `
-        <td>${inst.codigo}</td>
+        <td>${String(inst.codigo).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}<br>${equipoQrHtml(inst.codigo)}</td>
         <td>${inst.ubicacion_actual || "—"}</td>
         <td>${inst.estado || "—"}</td>
         <td>${formatDate(prox)}${controlaPorMT16(inst) ? " · MT16" : ""}</td>

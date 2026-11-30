@@ -711,7 +711,7 @@
 
           <div class="card">
             <h3>2. Instrumento y cliente</h3>
-            <div class="kline"><span class="klabel">Código instrumento</span><span class="kvalue" id="insCodigo">—</span></div>
+            <div class="kline"><span class="klabel">Código instrumento</span><span class="kvalue" id="insCodigo">—</span><equipo-qr id="qrCertificado"></equipo-qr></div>
             <div class="kline"><span class="klabel">Descripción</span><span class="kvalue" id="insDescripcion">—</span></div>
             <div class="kline"><span class="klabel">Cliente</span><span class="kvalue" id="clienteNombre">—</span></div>
             <div class="kline"><span class="klabel">Fecha calibración</span><span class="kvalue" id="fechaCalibracion">—</span></div>
@@ -856,6 +856,7 @@
 </div>
 
 <script type="module">
+import { ponerQrEquipo } from "./equipo_qr.mjs";
   const SUPABASE_URL = "https://uukxdslfmxesufuxjzvt.supabase.co";
   const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1a3hkc2xmbXhlc3VmdXhqenZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjExMjg5MjksImV4cCI6MjA3NjcwNDkyOX0.7bmDUEQTfl6Y5jdzORyFZUFtOs7GM0dNdfp1zsURkWw";
 
@@ -1246,6 +1247,7 @@
 
     if (cal) {
       elInsCodigo.textContent = safeText(cal.codigo_instrumento || cal.instrumento_codigo);
+      ponerQrEquipo($("#qrCertificado"), cal.codigo_instrumento || cal.instrumento_codigo);
       elInsDescripcion.textContent = safeText(cal.instrumento_descripcion || cal.instrumento);
       elClienteNombre.textContent = safeText(cal.cliente_nombre || cal.cliente);
       elFechaCal.textContent = fmtDate(cal.fecha_calibracion || cal.fecha);

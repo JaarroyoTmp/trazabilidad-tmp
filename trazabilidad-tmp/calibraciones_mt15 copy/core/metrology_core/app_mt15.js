@@ -1,4 +1,5 @@
 /* TMP APP MT15 GUIDED V5.2 - GUARDADO ESTABLE + BLOQUEO POR VIGENCIA + SELECTOR EQUIPO */
+import { ponerQrEquipo } from "../../../equipo_qr.mjs";
 import { mt16Access } from "../../../mt16_cloud.js";
 import { resolveFamilyFromInstrument, attachResolvedFamily } from "./family_resolver.js";
 import { buildProcedure } from "./procedure_builder.js";
@@ -565,6 +566,7 @@ async function searchInstrumentsForSelector(term = "") {
 
 async function cargarInstrumento() {
   if (saving) return;
+  ponerQrEquipo($("#qrMT15"), null);
   const codigo = $("#insCodigo").value.trim();
 
   if (!codigo) {
@@ -597,6 +599,7 @@ async function cargarInstrumento() {
     return;
   }
 
+  ponerQrEquipo($("#qrMT15"), inst.codigo);
   const disponibilidad = validateInstrumentAvailableForCalibration(inst);
 
   if (!disponibilidad.ok) {

@@ -48,7 +48,7 @@
   </div>
 
   <section id="panelAlta" class="panel active">
-    <h2>Ficha del instrumento</h2>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><h2>Ficha del instrumento</h2><equipo-qr id="qrAlta"></equipo-qr></div>
     <div id="msgAlta" class="alert info hidden"></div>
     <div class="grid">
       <div><label>Código (único) *</label><div class="row"><input id="codigo" placeholder="Ej. 400600"><button class="btn btn-ghost" id="btnBuscarCodigo">Buscar</button></div></div>
@@ -96,7 +96,7 @@
         <div class="hint">Primero se muestra el equipo. Después eliges reparación o baja definitiva.</div>
 
         <div id="fichaBaja" class="retire-card hidden">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><strong id="bajaTitulo">Equipo</strong><span id="bajaEstado" style="font-size:.78rem;color:#cfe1ff"></span></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><strong id="bajaTitulo">Equipo</strong><equipo-qr id="qrBaja"></equipo-qr><span id="bajaEstado" style="font-size:.78rem;color:#cfe1ff"></span></div>
           <div class="retire-grid">
             <div class="retire-item"><span>Código</span><strong id="bajaCodigo">—</strong></div>
             <div class="retire-item"><span>Descripción</span><strong id="bajaDescripcion">—</strong></div>
@@ -135,6 +135,7 @@
 <script type="module" src="config.mjs"></script>
 
 <script type="module">
+import { ponerQrEquipo } from "./equipo_qr.mjs";
   const supabase = window.supabase;
   const $ = id => document.getElementById(id);
   const msgAlta = $("msgAlta");
@@ -336,6 +337,7 @@
   };
 
   function limpiarFormulario(){
+    ponerQrEquipo($("qrAlta"), null);
     f.codigo.value = "";
     f.descripcion.value = "";
     f.familia_id.value = "";
@@ -355,6 +357,7 @@
   $("btnLimpiar").onclick = limpiarFormulario;
 
   async function buscarPorCodigo(){
+    ponerQrEquipo($("qrAlta"), null);
     hideMsg(msgAlta);
 
     const codigo = f.codigo.value.trim();
@@ -382,6 +385,7 @@
       return;
     }
 
+    ponerQrEquipo($("qrAlta"), data.codigo);
     f.descripcion.value = data.descripcion ?? "";
     seleccionarValor(f.familia_id, data.familia_id);
     actualizarCalibracionAsignada();
@@ -477,6 +481,7 @@
       return;
     }
 
+    ponerQrEquipo($("qrAlta"), codigo);
     showMsg(msgAlta,`Instrumento ${codigo} guardado correctamente.`,"ok");
   }
 
@@ -504,6 +509,7 @@
 
   function pintarFichaBaja(inst){
     instrumentoBajaActual = inst;
+    ponerQrEquipo($("qrBaja"), inst.codigo);
     $("bajaTitulo").textContent = `${inst.codigo || ""} · ${inst.descripcion || "Instrumento"}`;
     $("bajaCodigo").textContent = inst.codigo || "—";
     $("bajaDescripcion").textContent = inst.descripcion || "—";

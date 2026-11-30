@@ -337,6 +337,7 @@
 <script type="module" src="./config.mjs"></script>
 
 <script type="module">
+import { equipoQrHtml } from "./equipo_qr.mjs";
   import { controlaPorMT16, fechaVigenciaInstrumento, esNoApto, esAptoMT17 } from "./vigencia_instrumento.mjs?v=mt17-agenda";
   const supabase = window.supabase;
 
@@ -484,7 +485,7 @@
     }
 
     box.innerHTML = data.map(inst => {
-      const url = 'qr/qr_info_instrumentos.html?codigo=' + encodeURIComponent(inst.codigo);
+      const url = 'qr/qr.info_instrumentos.html?codigo=' + encodeURIComponent(inst.codigo);
       const prop = propietarioNombre(inst);
       const ubi = ubicacionNombre(inst);
       const estOp = operativo(inst);
@@ -497,7 +498,7 @@
               <div class="r-code">${escapeHTML(inst.codigo)}</div>
               <div class="r-desc">${escapeHTML(inst.descripcion || '-')}</div>
             </div>
-            ${estadoTag(inst)}
+            <div>${estadoTag(inst)}<br>${equipoQrHtml(inst.codigo)}</div>
           </div>
 
           <div class="chips">

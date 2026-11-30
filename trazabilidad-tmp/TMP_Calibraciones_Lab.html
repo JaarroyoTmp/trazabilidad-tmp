@@ -254,7 +254,7 @@
 
     <!-- Ficha instrumento -->
     <div class="card" style="margin-top:8px">
-      <h3>1. Ficha del instrumento</h3>
+      <h3>1. Ficha del instrumento</h3><equipo-qr id="qrLab"></equipo-qr>
       <div id="resumenInstrumento" class="mini note">
         (Se rellenará automáticamente al calcular resultados)
       </div>
@@ -433,6 +433,7 @@
 </dialog>
 
 <script type="module">
+import { ponerQrEquipo } from "./equipo_qr.mjs";
 /* ========= CONFIG SUPABASE ========= */
 const SUPABASE_URL = "https://uukxdslfmxesufuxjzvt.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1a3hkc2xmbXhlc3VmdXhqenZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjExMjg5MjksImV4cCI6MjA3NjcwNDkyOX0.7bmDUEQTfl6Y5jdzORyFZUFtOs7GM0dNdfp1zsURkWw";
@@ -529,6 +530,7 @@ async function actualizarFechasEnSupabase(instrumentoId, fechaCal, proxCal) {
 
 /* ========= CARGA INSTRUMENTO ========= */
 async function cargarInstrumento(){
+  ponerQrEquipo($("#qrLab"), null);
   const codigo = $("#insCodigo").value.trim();
   if (!codigo) {
     alert("Teclea un código de instrumento.");
@@ -573,6 +575,7 @@ async function cargarInstrumento(){
     return;
   }
 
+  ponerQrEquipo($("#qrLab"), inst.codigo);
   pintarInstrumento();
 
   await cargarPatrones();

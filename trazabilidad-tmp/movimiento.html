@@ -404,7 +404,7 @@
             Introduce el <b>código exacto</b> para cargar sus datos o usa el lector QR.
           </div>
         </div>
-        <div id="estadoChip" class="pill neutral">Esperando instrumento</div>
+        <div><div id="estadoChip" class="pill neutral">Esperando instrumento</div><equipo-qr id="qrMovimiento"></equipo-qr></div>
       </div>
 
       <div class="grid">
@@ -623,6 +623,7 @@
 
 <!-- 🔥 LÓGICA MOVIMIENTO + QR -->
 <script type="module">
+import { ponerQrEquipo } from "./equipo_qr.mjs";
 const sb = window.supabase;
 
 /* Si Supabase no cargó → Modo Offline */
@@ -936,6 +937,7 @@ function actualizarBotonRegistrar() {
    CARGAR INSTRUMENTO
 =========================================================== */
 async function cargarInstrumento() {
+  ponerQrEquipo($("#qrMovimiento"), null);
   const codigo = $("#codigoInput").value.trim();
   const alertBox = $("#alertInstrumento");
   alertBox.classList.add("hidden");
@@ -1020,6 +1022,7 @@ async function cargarInstrumento() {
    PINTAR INSTRUMENTO
 =========================================================== */
 function pintarInstrumento(inst) {
+  ponerQrEquipo($("#qrMovimiento"), inst?.codigo);
   const alertaCritica = $("#alertaCritica");
   const inputRespAuto = $("#responsableAutorizacion");
 

@@ -61,7 +61,7 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
       </label>
       <button class="btn" type="submit">Buscar</button>
     </form>
-    <p id="equipment-status" role="status"></p>
+    <p id="equipment-status" role="status"></p><equipo-qr id="qrMT17"></equipo-qr>
     <label id="results-label" for="equipment-results" hidden>Equipos encontrados
       <select id="equipment-results"><option value="">Selecciona un equipo</option></select>
     </label>
@@ -147,6 +147,7 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
   </section>
 </main>
 <script type="module">
+import { ponerQrEquipo } from "./equipo_qr.mjs";
 import "./config.mjs";
 import { mt16Access } from "./mt16_cloud.js";
 import { downloadMT17, loadCloudMT17, mt17ReportNumber, publishMT17 } from "./mt17_reports.js?v=referencias";
@@ -482,6 +483,7 @@ function selectEquipment(equipment) {
  $("reports").href = "certificados.html";
  $("save-status").textContent = "El registro se conserva en Supabase al guardar.";
  activeEquipment = equipment;
+ ponerQrEquipo($("qrMT17"), equipment.codigo);
  plan = nextPlan;
  calibratorProfile = nextProfile;
  $("group-confirmation").hidden = !calibratorProfile?.confirmApplicability;

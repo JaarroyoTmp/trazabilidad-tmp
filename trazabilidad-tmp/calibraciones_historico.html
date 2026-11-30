@@ -226,6 +226,7 @@
 <script type="module" src="config.mjs"></script>
 
 <script type="module">
+import { equipoQrHtml } from "./equipo_qr.mjs";
 
 const supa = window.supabase;
 
@@ -271,7 +272,7 @@ function render(){
   tbody.innerHTML = pageItems.map(reg => `
     <tr>
       <td>${reg.fecha || "-"}</td>
-      <td>${reg.codigo_instrumento}</td>
+      <td>${reg.codigo_instrumento}<br>${equipoQrHtml(reg.codigo_instrumento)}</td>
       <td>${reg.tipo || "-"}</td>
       <td>${reg.laboratorio || "-"}</td>
       <td>${badgeResultado(reg.resultado)}</td>

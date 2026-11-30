@@ -568,6 +568,7 @@
       .status-wrap{align-items:flex-end;max-width:43%}
       .control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
+    .ficha-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   </style>
 </head>
 
@@ -608,7 +609,7 @@
 
   <!-- RESUMEN ACTUAL DIRECTO -->
   <section id="stepResumen" class="card fade-in" style="display:none">
-    <h2 class="title">Estado del equipo</h2>
+    <div class="ficha-heading"><h2 class="title">Estado del equipo</h2><equipo-qr id="qrResumen"></equipo-qr></div>
     <div id="calBox" class="cal-box info">
       <strong id="calBoxTitle">Vigencia del control</strong>
       <span id="calBoxText">—</span>
@@ -661,7 +662,7 @@
 
   <!-- PASO 2: FICHA -->
   <section id="stepFicha" class="card fade-in" style="display:none">
-    <h2 class="title">Ficha completa del instrumento</h2>
+    <div class="ficha-heading"><h2 class="title">Ficha completa del instrumento</h2><equipo-qr id="qrFicha"></equipo-qr></div>
     <div id="infoBody"></div>
     <div id="fichaMT16" class="summary-grid" style="display:none">
       <div class="summary-card">
@@ -686,7 +687,7 @@
 
   <!-- PASO 3: TRAZABILIDAD -->
   <section id="stepTraza" class="card fade-in" style="display:none">
-    <h2 class="title">Trazabilidad reciente</h2>
+    <div class="ficha-heading"><h2 class="title">Trazabilidad reciente</h2><equipo-qr id="qrTrazabilidad" compacto></equipo-qr></div>
     <div class="sub">Últimos movimientos del instrumento (máximo 10).</div>
     <div id="movBody"></div>
 
@@ -757,6 +758,7 @@
 <script type="module" src="../config.mjs"></script>
 
 <script type="module">
+import { ponerQrEquipo } from "../equipo_qr.mjs";
   import { controlaPorMT16, fechaVigenciaInstrumento, esNoApto, esAptoMT17 } from "../vigencia_instrumento.mjs?v=mt17-agenda";
   import { rutaMetrologica } from "../ruta_metrologica.mjs";
   const supa = window.supabase;
@@ -924,6 +926,7 @@
     setText("heroOperativo", operativo);
 
     // estado
+    for (const id of ["qrResumen", "qrFicha", "qrTrazabilidad"]) ponerQrEquipo(document.getElementById(id), inst.codigo);
     const ruta = rutaMetrologica(inst);
     const mt16 = controlaPorMT16(inst) || ruta.module === "MT16";
     const tipoControl = mt16 ? "Verificación MT16" : "Calibración";

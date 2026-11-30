@@ -1,3 +1,4 @@
+import { ponerQrEquipo } from "./equipo_qr.mjs";
 import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=referencias';
 import {loadCloudMT16, mt16Access} from './mt16_cloud.js?v=sin-firma';
 
@@ -71,6 +72,7 @@ function download(name,value,type) {
 }
 
 function showDetail(row) {
+  ponerQrEquipo(el('qrInforme'),row.equipo);
   const details = el('detail-fields');
   details.replaceChildren();
   for (const [key,value] of [
@@ -96,6 +98,10 @@ function rowFor(r) {
   const equipo = element('td');
   if (r.equipo) {
     equipo.append(enlace(r.equipo,'./qr/qr.info_instrumentos.html?codigo='+encodeURIComponent(r.equipo)));
+    const qr = document.createElement('equipo-qr');
+    qr.setAttribute('compacto','');
+    ponerQrEquipo(qr,r.equipo);
+    equipo.append(document.createElement('br'),qr);
   } else equipo.textContent='—';
   if (r.descripcion) equipo.append(element('span',r.descripcion,'sub'));
   const kind = element('td');

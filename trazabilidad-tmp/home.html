@@ -849,6 +849,7 @@
 <script type="module" src="config.mjs"></script>
 <!-- SCRIPT PRINCIPAL DASHBOARD (KPIs + MOVIMIENTOS) -->
 <script type="module">
+import { equipoQrHtml } from "./equipo_qr.mjs";
 import { loadAllInstruments } from "./instrumentos_loader.mjs";
 import { rutaMetrologica } from "./ruta_metrologica.mjs";
 import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
@@ -1216,7 +1217,7 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
     const prox = estadoVigencia(inst).fecha;
     const control = controlaPorMT16(inst) ? " · MT16" : rutaMetrologica(inst).module === "MT17" ? " · MT17" : "";
     return `<tr>
-      <td><strong>${escapeHome(inst.codigo || "")}</strong></td>
+      <td><strong>${escapeHome(inst.codigo || "")}</strong><br>${equipoQrHtml(inst.codigo)}</td>
       <td title="${escapeHome(inst.descripcion || "-")}">${escapeHome(inst.descripcion || "-")}</td>
       <td>${chip}</td>
       <td>${formatDateOnly(prox)}${control}</td>
@@ -1374,7 +1375,7 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
       return `
         <tr>
           <td class="mov-fecha"><strong>${fechaTxt}</strong><span>${horaTxt}</span></td>
-          <td class="mov-dato">${escapeHome(mov.codigo_instrumento || "—")}</td>
+          <td class="mov-dato">${escapeHome(mov.codigo_instrumento || "—")}<br>${equipoQrHtml(mov.codigo_instrumento)}</td>
           <td class="mov-dato">${escapeHome(mov.destino || "—")}</td>
           <td class="${claseTipo}">${icon} ${escapeHome(mov.tipo_movimiento)}</td>
           <td>${op1 || "-"}</td>

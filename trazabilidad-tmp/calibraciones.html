@@ -57,6 +57,7 @@
 <script type="module" src="config.mjs"></script>
 
 <script type="module">
+import { equipoQrHtml } from "./equipo_qr.mjs";
 import {rutaMetrologica as classify} from "./ruta_metrologica.mjs";
 const $=s=>document.querySelector(s); const supabase=window.supabase;
 function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")}
@@ -68,16 +69,17 @@ async function findEquipment(code){
  }
  return null;
 }
-function render(inst,route,msg=""){
+function render(inst,route,msg="",enInventario=false){
  const box=$("#searchResult"); box.classList.add("show");
- box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><strong>${esc(route.label)}</strong><br><span style="color:#66809a;font-size:13px">${esc(inst.codigo||"-")} · ${esc(inst.descripcion||inst.descripcion_equipo||"-")} · ${esc(inst.rango||"-")}</span><div>${route.notes.map(n=>`<span class="pill">${esc(n)}</span>`).join("")}</div>${msg?`<div style="margin-top:8px;color:#66809a;font-size:12px">${esc(msg)}</div>`:""}</div>${route.future?`<span class="btn">Sin módulo asignado</span>`:`<a class="btn primary" href="${esc(route.href)}">Abrir módulo</a>`}</div>`;
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><strong>${esc(route.label)}</strong><br><span style="color:#66809a;font-size:13px">${esc(inst.codigo||"-")} · ${esc(inst.descripcion||inst.descripcion_equipo||"-")} · ${esc(inst.rango||"-")}</span><div>${route.notes.map(n=>`<span class="pill">${esc(n)}</span>`).join("")}</div>${msg?`<div style="margin-top:8px;color:#66809a;font-size:12px">${esc(msg)}</div>`:""}</div><div style="display:flex;align-items:center;gap:12px">${enInventario?equipoQrHtml(inst.codigo,false):""}${route.future?`<span class="btn">Sin módulo asignado</span>`:`<a class="btn primary" href="${esc(route.href)}">Abrir módulo</a>`}</div></div>`;
 }
 async function search(){
  const code=$("#equipmentCode").value.trim(); if(!code){$("#searchResult").classList.add("show");$("#searchResult").innerHTML="<strong>Introduce un código o designación.</strong>";return}
  $("#searchResult").classList.add("show");$("#searchResult").innerHTML="<strong>Buscando equipo...</strong>";
  let inst=null,msg=""; try{inst=await findEquipment(code)}catch(e){msg=e.message||"No se pudo consultar Supabase."}
+ const enInventario=Boolean(inst);
  if(!inst){inst={codigo:code,descripcion:code,rango:code};msg=msg||"No encontrado en Supabase. Clasificación provisional por texto/designación."}
- render(inst,classify(inst),msg);
+ render(inst,classify(inst),msg,enInventario);
 }
 $("#btnSearch").addEventListener("click",search); $("#equipmentCode").addEventListener("keydown",e=>{if(e.key==="Enter")search()}); $("#topSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){$("#equipmentCode").value=$("#topSearch").value;search()}});
 $("#btnDemoThread").addEventListener("click",()=>{const i={codigo:"75148",descripcion:"Tampón de Rosca P/NP",rango:"M12 x 1.25 - 6H"};$("#equipmentCode").value=i.codigo;render(i,classify(i),"Demo MT16.")});

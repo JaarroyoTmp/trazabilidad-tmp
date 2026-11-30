@@ -105,6 +105,7 @@
 
 <script type="module" src="config.mjs"></script>
 <script type="module">
+import { equipoQrHtml } from "./equipo_qr.mjs";
 const sb = window.supabase || window.sb;
 const $ = s => document.querySelector(s);
 const state = { equipos:[], familias:[], precios:new Map(), visible:[], canWritePrices:true };
@@ -177,7 +178,7 @@ function renderTable(){
   const arr=state.visible;
   if(!arr.length){$('#rows').innerHTML='<tr><td colspan="9" class="empty">No hay equipos que coincidan con los filtros.</td></tr>';$('#resultInfo').textContent='0 resultados';return;}
   $('#rows').innerHTML=arr.map(e=>{const val=getValue(e);return `<tr>
-    <td class="code">${esc(e.codigo)}</td><td class="desc"><b>${esc(e.descripcion||'—')}</b><br><span class="muted">${esc(e.fabricante||'')} ${esc(e.rango||'')}</span></td>
+    <td class="code">${esc(e.codigo)}<br>${equipoQrHtml(e.codigo)}</td><td class="desc"><b>${esc(e.descripcion||'—')}</b><br><span class="muted">${esc(e.fabricante||'')} ${esc(e.rango||'')}</span></td>
     <td><span class="pill blue">${esc(ownerName(e))}</span></td><td>${esc(familyName(e))}</td><td>${statusPill(e.estado)}</td><td>${esc(e.ubicacion_actual||'—')}</td>
     <td>${fmtDate(e.fecha_proxima)}</td><td class="money-cell">${val.value?money.format(val.value):'—'}</td><td><span class="pill ${val.source==='SIN VALORAR'?'gray':val.source==='ESPECÍFICO'?'green':'blue'}">${val.source}</span></td></tr>`;}).join('');
   $('#resultInfo').textContent=`${arr.length} equipos mostrados de ${state.equipos.length}`;

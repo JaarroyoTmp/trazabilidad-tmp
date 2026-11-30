@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMP · QR Label Studio (Lyreco 70×36)</title>
 
-  <!-- QR generator (SVG) -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
   <style>
     :root{
@@ -383,11 +381,11 @@
 <!-- SUPABASE -->
 <script type="module" src="../config.mjs"></script>
 
-<script>
+<script type="module">
+import { enlaceEquipo, svgQrEquipo } from "../equipo_qr.mjs";
 /* =========================
    CONFIG
 ========================= */
-const BASE_URL = "https://trazabilidad-tmp.vercel.app/qr/qr.info_instrumentos.html?codigo=";
 
 // Lyreco sheet
 const COLS = 3;
@@ -397,10 +395,6 @@ const CELL_W_MM = 70;
 const CELL_H_MM = 36;
 const TOP_MARGIN_MM = 4.5;
 const BOTTOM_MARGIN_MM = 4.5;
-
-// QR settings
-const QUIET_MODULES = 4;
-const ERROR_CORRECTION = "M";
 
 // Etiqueta bonita: marco (opcional) en impresión para guiar corte
 const PRINT_DRAW_CELL_BORDER = false; // true si quieres líneas guía finas
@@ -434,32 +428,8 @@ function esc(text){
   }[m]));
 }
 
-function makeQrSvg(text, mm){
-  const qr = qrcode(0, ERROR_CORRECTION);
-  qr.addData(text);
-  qr.make();
-
-  const n = qr.getModuleCount();
-  const quiet = QUIET_MODULES;
-  const total = n + quiet*2;
-
-  let svg = '';
-  svg += `<svg xmlns="http://www.w3.org/2000/svg" width="${mm}mm" height="${mm}mm" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges">`;
-  svg += `<rect x="0" y="0" width="${total}" height="${total}" fill="#fff"/>`;
-
-  for(let r=0; r<n; r++){
-    for(let c=0; c<n; c++){
-      if(qr.isDark(r,c)){
-        svg += `<rect x="${c+quiet}" y="${r+quiet}" width="1" height="1" fill="#000"/>`;
-      }
-    }
-  }
-  svg += `</svg>`;
-  return svg;
-}
-
-function buildUrl(codigo){
-  return BASE_URL + encodeURIComponent(codigo);
+function makeQrSvg(codigo, mm){
+  return svgQrEquipo(codigo).replace("<svg ", `<svg width="${mm}mm" height="${mm}mm" `);
 }
 
 /* =========================
@@ -485,8 +455,8 @@ function actualizarPreview(){
    Individual preview
 ========================= */
 function renderEtiquetaPreview(codigo){
-  const url = buildUrl(codigo);
-  const svg = makeQrSvg(url, etiquetaMM);
+  const url = enlaceEquipo(codigo);
+  const svg = makeQrSvg(codigo, etiquetaMM);
 
   qrResult.innerHTML = `
     <div class="label-card">
@@ -583,6 +553,8 @@ function renderLista(data){
           return;
         }
         selectedCodigos.add(codigo);
+        codigoInput.value = codigo;
+        renderEtiquetaPreview(codigo);
       } else {
         selectedCodigos.delete(codigo);
       }
@@ -696,8 +668,7 @@ function buildLyrecoSheetHTML(codigos){
 
     if(i < items.length){
       const codigo = items[i];
-      const url = buildUrl(codigo);
-      const svg = makeQrSvg(url, etiquetaMM);
+      const svg = makeQrSvg(codigo, etiquetaMM);
 
       const card = document.createElement("div");
       card.style.border = "0.35mm solid #111";
@@ -775,8 +746,7 @@ function printOne(){
   const printArea = document.getElementById("printArea");
   printArea.innerHTML = "";
 
-  const url = buildUrl(codigo);
-  const svg = makeQrSvg(url, etiquetaMM);
+  const svg = makeQrSvg(codigo, etiquetaMM);
 
   printArea.innerHTML = `
     <div style="width:210mm;height:297mm;background:#fff;display:flex;align-items:center;justify-content:center;">
@@ -833,6 +803,11 @@ sizeButtons.forEach(btn=>{
 ========================= */
 window.addEventListener("load", async ()=>{
   actualizarPreview();
+  const codigo = new URLSearchParams(location.search).get("codigo")?.trim();
+  if (codigo) {
+    codigoInput.value = codigo;
+    renderEtiquetaPreview(codigo);
+  }
   const ok = await checkSupabase();
   if(ok) await loadInstrumentos();
   else renderLista([]);
