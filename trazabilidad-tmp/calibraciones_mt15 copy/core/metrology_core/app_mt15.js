@@ -1,5 +1,5 @@
 /* TMP APP MT15 GUIDED V5.2 - GUARDADO ESTABLE + BLOQUEO POR VIGENCIA + SELECTOR EQUIPO */
-import { ensureSupabase as conectarSupabase } from "../supabase_client.js";
+import { mt16Access } from "../../../mt16_cloud.js";
 import { resolveFamilyFromInstrument, attachResolvedFamily } from "./family_resolver.js";
 import { buildProcedure } from "./procedure_builder.js";
 import { buildPatternOptions, selectPatternOption } from "./pattern_options_engine.js";
@@ -9,7 +9,7 @@ import { getNormativeTraceForFamily } from "./normative_registry.js";
 import { getAuditRequirements } from "./metrology_rules_repository.js";
 import { openTMPReportPreview } from "./report_engine.js";
 import { resolvePatternCorrectionAtPoint } from "./pattern_correction_resolver.js";
-import { saveCalibrationExecutionPayload, resolveCalibrationDates } from "./calibration_save_helper.js";
+import { resolveCalibrationDates } from "./calibration_save_helper.js";
 import { resolvePlainPlugGoNoGo } from "./plain_limit_gauge_engine.js";
 
 const $ = q => document.querySelector(q);
@@ -39,11 +39,13 @@ function setBadge(ok) {
 }
 
 async function ensureSupabase() {
-  supabase = await conectarSupabase(setBadge);
+  supabase = window.supabase;
+  setBadge(Boolean(supabase));
   return supabase;
 }
 
 function setStep(n) {
+  if (saving) return;
   state.step = n;
   $$(".section").forEach(s => s.classList.toggle("active", Number(s.dataset.step) === n));
   $$(".step").forEach(s => {
@@ -156,7 +158,7 @@ function buildOperationalGlobalFromPoints(points = []) {
 
 
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", dateStyle: "short" }).format(new Date());
 }
 
 function getFirmanteNombre() {
@@ -234,12 +236,11 @@ function buildSupabasePayloadMT15() {
   const global = state.results.global || {};
   const resultadoOperativo = safeStatus(global.resultado_operativo || state.results.resultado_operativo || global.status);
   const resultadoAuditoria = safeStatus(global.resultado_auditoria || state.results.resultado_auditoria || global.status);
-  const codigoCalibracion = `TMP-MT15-${Date.now()}`;
+
 
   const calibracion = {
     instrumento_id: state.instrumento.id,
     procedimiento_id: null,
-    codigo: codigoCalibracion,
     fecha_ultima: dates.fecha_calibracion,
     fecha_proxima: dates.fecha_proxima_calibracion,
     fecha_calibracion: new Date(dates.fecha_calibracion).toISOString(),
@@ -258,7 +259,6 @@ function buildSupabasePayloadMT15() {
     operador: getFirmanteNombre(),
     incertidumbre: null,
     estado_final: resultadoOperativo,
-    execution_id: codigoCalibracion,
     familia_equipo: state.familyResolved?.family || null,
     procedimiento_codigo: state.pauta?.procedimiento || null,
     norma_aplicada: (state.pauta?.norma || []).join(" | "),
@@ -430,8 +430,7 @@ function ensureInstrumentSelectorUI() {
 
   const panel = document.createElement("div");
   panel.id = "tmpInstrumentSelectorPanel";
-  panel.className = "card mt hidden";
-  panel.style.background = "#071426";
+  panel.className = "field-card mt hidden";
   panel.innerHTML = `
     <h3>Buscar equipo en Supabase</h3>
     <div class="row">
@@ -565,6 +564,7 @@ async function searchInstrumentsForSelector(term = "") {
 
 
 async function cargarInstrumento() {
+  if (saving) return;
   const codigo = $("#insCodigo").value.trim();
 
   if (!codigo) {
@@ -580,7 +580,7 @@ async function cargarInstrumento() {
     const { data, error } = await supabase
       .from("instrumentos")
       .select("*")
-      .eq("codigo", codigo)
+      .ilike("codigo", codigo.replace(/[\\%_]/g, "\\$&"))
       .maybeSingle();
 
     if (error) {
@@ -631,6 +631,21 @@ async function cargarInstrumento() {
   }
 
   const resolved = resolveFamilyFromInstrument(inst);
+  if (resolved.family !== "TAMPON_LISO_PNP") {
+    state.instrumento = null;
+    state.familyResolved = null;
+    $("#goStep2").disabled = true;
+    $("#instrumentoBox").className = "mt banner warn";
+    $("#instrumentoBox").textContent = "MT15 es para tampones lisos PASA / NO PASA. Abre el módulo correspondiente desde el Centro de Calibración.";
+    return;
+  }
+  state.answers = {};
+  state.readings = {};
+  state.results = null;
+  state.audit = null;
+  $("#mt15-save-status").textContent = "";
+  $("#btnGuardarSupabase").disabled = false;
+  $("#mt15-informes").hidden = true;
   const instrumentoMotor = attachResolvedFamily(inst, resolved);
 
   state.instrumento = instrumentoMotor;
@@ -749,7 +764,7 @@ function renderQuestions() {
 
 function yesNoQuestion(id, label, def = true) {
   return `
-    <div class="card mt" style="background:#071426">
+    <div class="field-card mt">
       <label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--txt)">
         <input id="${id}" type="checkbox" ${def ? "checked" : ""} style="width:auto">
         ${label}
@@ -809,7 +824,7 @@ function renderPauta() {
 
   for (const f of p.funciones || []) {
     html += `
-      <div class="card mt" style="background:#071426">
+      <div class="field-card mt">
         <div class="row">
           <div class="pill success">${f.id}</div>
           <div class="chip">${f.patron_tipo || "Patrón requerido"}</div>
@@ -932,7 +947,7 @@ function renderPatternOptions() {
       const opts = state.patternOptionsByPoint[key];
 
       html += `
-        <div class="card mt" style="background:#071426">
+        <div class="field-card mt">
           <div class="row">
             <div class="pill">${p.etiqueta || p.id}</div>
             <div class="chip">Nominal ${p.nominal} ${p.unidad || "mm"}</div>
@@ -1051,8 +1066,8 @@ function renderReadings() {
               <input class="reading-input" data-key="${key}" data-idx="${i}" inputmode="decimal">
             </td>
           `).join("")}
-          <td data-media="${key}">0.000</td>
-          <td data-s="${key}">0.000</td>
+          <td data-media="${key}">—</td>
+          <td data-s="${key}">—</td>
         </tr>
       `;
     }
@@ -1075,8 +1090,8 @@ function renderReadings() {
 
       const vals = state.readings[key].filter(Number.isFinite);
 
-      $(`[data-media="${key}"]`).textContent = roundTo(mean(vals), 6).toFixed(3);
-      $(`[data-s="${key}"]`).textContent = roundTo(sampleStd(vals), 6).toFixed(3);
+      $(`[data-media="${key}"]`).textContent = vals.length ? fmt(mean(vals), 6) : "—";
+      $(`[data-s="${key}"]`).textContent = vals.length > 1 ? fmt(sampleStd(vals), 6) : "—";
     });
   });
 }
@@ -1377,8 +1392,8 @@ function renderResults() {
       ? `${roundTo(p.uncertainty.U * 1000, 3)} µm`
       : "-";
 
-    const li = p.decision?.limites?.li ?? "-";
-    const ls = p.decision?.limites?.ls ?? "-";
+    const li = fmt(getPointMeta(p.punto, "limite_inferior", NaN), 6);
+    const ls = fmt(getPointMeta(p.punto, "limite_superior", NaN), 6);
 
     const patronTxt = p.seleccion
       ? `${p.seleccion.codigo || ""}`
@@ -1420,7 +1435,7 @@ function renderResults() {
   html += `</tbody></table></div>`;
 
   html += `
-    <div class="card mt" style="background:#071426">
+    <div class="field-card mt">
       <h3>Resumen de decisión</h3>
       <div class="table-box mt">
         <table>
@@ -1450,7 +1465,7 @@ function renderResults() {
   `;
 
   html += `
-    <div class="card mt" style="background:#071426">
+    <div class="field-card mt">
       <h3>Detalle técnico para auditoría</h3>
       <p class="mini">
         La tabla siguiente conserva la trazabilidad de patrón, certificado, corrección e incertidumbre utilizada.
@@ -1518,17 +1533,17 @@ function renderAudit() {
       <span class="mini">Familia: ${family} · Procedimiento: ${req.procedimiento_tmp || "-"}</span>
     </div>
 
-    <div class="card mt" style="background:#071426">
+    <div class="field-card mt">
       <h3>Normativa general</h3>
       <p class="mini">${(normativa.referencias_generales || []).map(n => `${n.codigo}: ${n.uso}`).join("<br>")}</p>
     </div>
 
-    <div class="card mt" style="background:#071426">
+    <div class="field-card mt">
       <h3>Normativa específica</h3>
       <p class="mini">${(normativa.referencias_familia || []).map(n => `${n.codigo}: ${n.uso}`).join("<br>") || "No informada"}</p>
     </div>
 
-    <div class="card mt" style="background:#071426">
+    <div class="field-card mt">
       <h3>Debe quedar documentado</h3>
       <p class="mini">${(req.debe_documentar || []).map(x => `• ${x}`).join("<br>") || "No definido"}</p>
     </div>
@@ -1568,83 +1583,67 @@ function buildFinalJSON() {
   };
 }
 
+let saveAttempt;
+let savedRecord;
+let saving = false;
+let waitingForAccess = false;
+
 async function guardarSupabase() {
+  const status = $("#mt15-save-status");
+  const button = $("#btnGuardarSupabase");
+  const operario = getFirmanteNombre();
+  if (saving || savedRecord?.results === state.results) return;
+  if (!operario) {
+    status.textContent = "Introduce el nombre o código del operario que hizo la calibración.";
+    $("#firmanteNombre").focus();
+    return;
+  }
+  if (!state.instrumento || !state.results?.puntos?.length) {
+    status.textContent = "Carga el equipo y calcula los resultados antes de guardar.";
+    return;
+  }
+
+  saving = true;
+  button.disabled = true;
+  status.textContent = "Comprobando acceso de Calidad…";
   try {
-    await ensureSupabase();
-
-    if (!supabase) {
-      alert("No hay conexión con Supabase.");
+    if (!await mt16Access()) {
+      waitingForAccess = true;
+      status.textContent = "Autoriza el acceso de Calidad para guardar esta calibración.";
+      window.dispatchEvent(new Event("mt16-request-login"));
       return;
     }
-
-    if (!state.instrumento) {
-      alert("No hay instrumento cargado.");
-      return;
+    waitingForAccess = false;
+    if (saveAttempt?.results !== state.results || saveAttempt.operario !== operario) {
+      const payload = buildSupabasePayloadMT15();
+      payload.calibracion.id = crypto.randomUUID();
+      saveAttempt = {payload, results:state.results, operario};
     }
+    status.textContent = "Guardando la calibración y el informe…";
+    const {data, error} = await window.supabase.rpc("guardar_calibracion_mt15", {p_payload:saveAttempt.payload});
+    if (error) throw error;
+    if (!data?.numero) throw new Error("Supabase no confirmó el número del informe.");
 
-    const disponibilidad = validateInstrumentAvailableForCalibration(state.instrumento);
-
-    if (!disponibilidad.ok) {
-      alert("No se puede guardar calibración: " + disponibilidad.reason);
-      return;
-    }
-
-    if (!state.results?.puntos?.length) {
-      alert("Primero calcula los resultados antes de guardar.");
-      return;
-    }
-
-    const dates = syncAutomaticNextCalibrationDate();
-    const payload = buildSupabasePayloadMT15();
-
-    payload.calibracion = {
-      ...payload.calibracion,
-      certificado_url: null,
-      estado_guardado: "GUARDADO_TMP_MT15_INFORME_PENDIENTE",
-      datos_motor: {
-        ...(payload.calibracion.datos_motor || {}),
-        informe_pdf_estado: "PENDIENTE_GENERACION",
-        informe_pdf_motivo: "Generación de informe desacoplada temporalmente para no bloquear calibración."
-      }
-    };
-
-    console.log("TMP MT15 payload Supabase =", payload);
-
-    const saved = await saveCalibrationExecutionPayload(supabase, payload);
-
-    console.log("TMP MT15 guardado Supabase =", saved);
-
-    if (!saved?.ok) {
-      alert("No se pudo guardar la calibración. Revisa consola.");
-      return;
-    }
-
-    const instActualizado =
-      saved.instrumento_actualizado?.instrumento_actualizado ||
-      saved.instrumento_actualizado?.data ||
-      null;
-
-    state.instrumento = {
-      ...state.instrumento,
-      ...(instActualizado || {}),
-      fecha_calibracion: dates?.fecha_calibracion || payload.calibracion.fecha_ultima,
-      fecha_proxima_calibracion: dates?.fecha_proxima_calibracion || payload.calibracion.fecha_proxima,
-      proxima_calibracion: dates?.fecha_proxima_calibracion || payload.calibracion.fecha_proxima
-    };
-
+    savedRecord = {results:state.results, numero:data.numero,
+      data:saveAttempt.payload.calibracion.payload_completo};
+    status.textContent = `Guardado en Supabase · ${data.numero}. Disponible en Informes.`;
     $("#goStep2").disabled = true;
-
-    alert(
-      "Calibración guardada correctamente en Supabase." +
-      "\n\nFecha calibración: " + (dates?.fecha_calibracion || payload.calibracion.fecha_ultima) +
-      "\nPróxima calibración: " + (dates?.fecha_proxima_calibracion || payload.calibracion.fecha_proxima) +
-      "\n\nEl informe PDF queda pendiente de generación en una fase separada."
-    );
+    const reports = $("#mt15-informes");
+    reports.href = "./certificados.html?codigo=" + encodeURIComponent(data.numero);
+    reports.hidden = false;
   } catch (err) {
-    console.error("TMP error guardando calibración:", err);
-    alert("Error guardando calibración en Supabase: " + (err?.message || err));
+    status.textContent = err.code === "42501"
+      ? "Supabase no ha autorizado el guardado con esta cuenta. Comprueba el acceso de Calidad."
+      : "No se ha confirmado el guardado. " + (err.message || "Vuelve a pulsar Guardar calibración.");
+  } finally {
+    saving = false;
+    button.disabled = savedRecord?.results === state.results;
   }
 }
+
+window.addEventListener("mt16-cloud-session", () => {
+  if (waitingForAccess) guardarSupabase();
+});
 
 $("#btnCargarInstrumento").addEventListener("click", cargarInstrumento);
 $("#goStep2")?.addEventListener("click", () => {
@@ -1673,10 +1672,9 @@ $("#btnVerJSON").addEventListener("click", () => {
     pre.textContent = "";
   }
 
-  const data = buildFinalJSON();
-  console.log("TMP certificado data =", data);
-
-  openTMPReportPreview(data);
+  const data = savedRecord?.results === state.results ? savedRecord.data : buildFinalJSON();
+  const numero = savedRecord?.results === state.results ? savedRecord.numero : "BORRADOR MT15";
+  openTMPReportPreview({...data, numero_certificado:numero});
 });
 
 $$("[data-prev]").forEach(btn => btn.addEventListener("click", () => setStep(Number(btn.dataset.prev))));

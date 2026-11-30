@@ -115,23 +115,13 @@
 
         <div class="section" data-step="6"><div class="panel"><div class="section-title"><div><h2>6 · Resultados técnicos</h2><p>Media, error, incertidumbre y decisión.</p></div><span class="status-chip">ILAC-G8</span></div><div id="resultsBox" class="mt"></div><div class="row mt"><button class="secondary" data-prev="5" type="button">Atrás</button><button id="goStep7" type="button" disabled>Continuar a guardar</button></div></div></div>
 
-        <div class="section" data-step="7"><div class="panel"><div class="section-title"><div><h2>7 · Auditoría y guardado</h2><p>Guarda calibración, lecturas, resultado y payload técnico.</p></div><span class="status-chip">Final</span></div><div id="auditBox" class="mt"></div><div class="grid mt"><div><label>Operario / firmante</label><input id="firmanteNombre" placeholder="Nombre"></div><div><label>Próxima calibración</label><input id="firmanteProxima" type="date"></div></div><div class="row mt"><button class="secondary" data-prev="6" type="button">Atrás</button><button id="btnGuardarSupabase" class="success" type="button">Guardar calibración</button><button id="btnVerJSON" class="secondary" type="button">Generar informe / certificado</button></div><pre id="jsonPreview" class="hidden mt" style="display:none"></pre></div></div>
+        <div class="section" data-step="7"><div class="panel"><div class="section-title"><div><h2>7 · Auditoría y guardado</h2><p>Guarda calibración, lecturas, resultado y payload técnico.</p></div><span class="status-chip">Final</span></div><div id="auditBox" class="mt"></div><div class="grid mt"><div><label for="firmanteNombre">Operario</label><input id="firmanteNombre" placeholder="Nombre o código" maxlength="120"></div><div><label>Próxima calibración</label><input id="firmanteProxima" type="date"></div></div><div class="row mt"><button class="secondary" data-prev="6" type="button">Atrás</button><button id="btnGuardarSupabase" class="success" type="button">Guardar calibración</button><button id="btnVerJSON" class="secondary" type="button">Ver informe</button><a href="./certificados.html" id="mt15-informes" hidden>Ver en Informes</a></div><p id="mt15-save-status" role="status"></p><section id="mt16-cloud-access" data-on-save hidden></section><pre id="jsonPreview" class="hidden mt" style="display:none"></pre></div></div>
       </div>
     </section>
     <div class="footer">Talleres Mecánicos Paramio · MT15 integrado en TMP Calibration Platform · 2026</div>
   </main>
 </div>
-<script type="module" src="./calibraciones_mt15 copy/core/metrology_core/app_mt15.js"></script>
-<script type="module">
-  const params = new URLSearchParams(window.location.search);
-  const codigo = (params.get("codigo") || "").trim();
-  if (codigo) {
-    const input = document.getElementById("insCodigo");
-    const btn = document.getElementById("btnCargarInstrumento");
-    if (input) input.value = codigo;
-    // El módulo principal se ejecuta antes que este bloque por orden de módulos.
-    setTimeout(() => { if (btn) btn.click(); }, 0);
-  }
-</script>
+<script type="module" src="./calibraciones_mt15%20copy/core/metrology_core/app_mt15.js?v=guardar-mt15"></script>
+<script type="module" src="./mt16_cloud_access.js?v=informes"></script>
 </body>
 </html>

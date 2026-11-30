@@ -127,11 +127,7 @@ export function buildTamponLisoProcedure(ctx = {}) {
       nominal: nominalPasa,
       patron_tipo: "BANCO_HORIZONTAL",
       repeticiones: rep,
-      extra: buildPointExtra({
-        side: "PASA",
-        auto,
-        gaugeLimits
-      })
+      extra: { ...buildPointExtra({side:"PASA", auto, gaugeLimits}), nominal:nominalPasa }
     }));
   }
 
@@ -143,11 +139,7 @@ export function buildTamponLisoProcedure(ctx = {}) {
       nominal: nominalNoPasa,
       patron_tipo: "BANCO_HORIZONTAL",
       repeticiones: rep,
-      extra: buildPointExtra({
-        side: "NO_PASA",
-        auto,
-        gaugeLimits
-      })
+      extra: { ...buildPointExtra({side:"NO_PASA", auto, gaugeLimits}), nominal:nominalNoPasa }
     }));
   }
 

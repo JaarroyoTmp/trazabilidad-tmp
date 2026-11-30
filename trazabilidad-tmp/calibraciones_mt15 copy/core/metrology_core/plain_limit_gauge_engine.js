@@ -160,10 +160,14 @@ export function parsePlainLimitDesignation(input = {}) {
     .replace(/\s+/g, " ")
     .trim();
 
-  let m = directText.match(/(?:Ø|⌀|D(?:IAM(?:ETRO)?)?\.?\s*)?(\d+(?:\.\d+)?)\s*±\s*(\d+(?:\.\d+)?)/i);
-  if (m) {
-    const nominal = Number(m[1]);
-    const tol = Math.abs(Number(m[2]));
+  const direct = directText.match(/(?<![\w.])(?:Ø|⌀|D(?:IAM(?:ETRO)?)?\.?\s*)?\s*(\d+(?:\.\d+)?)\s*(?:[A-Z]{1,2}\s*\d{1,2}\s*)?(±|[+-])\s*(\d+(?:\.\d+)?)(?:\s*\/\s*([+-])\s*(\d+(?:\.\d+)?))?(?![\d.]|\s*\/)/i);
+  if (direct) {
+    const [, size, sign, amount, secondSign, secondAmount] = direct;
+    const nominal = Number(size);
+    const first = Number(sign === "±" ? amount : sign + amount);
+    const second = secondSign ? Number(secondSign + secondAmount) : sign === "±" ? -first : 0;
+    const lower = Math.min(first, second);
+    const upper = Math.max(first, second);
     return {
       ok: true,
       raw,
@@ -171,62 +175,14 @@ export function parsePlainLimitDesignation(input = {}) {
       nominal,
       tipo: "AGUJERO",
       system: "DIRECT_LIMITS",
-      source: "TOLERANCIA_DIRECTA_SIMETRICA",
+      source: secondSign ? "TOLERANCIA_DIRECTA_BILATERAL" : sign === "±"
+        ? "TOLERANCIA_DIRECTA_SIMETRICA" : sign === "+"
+          ? "TOLERANCIA_DIRECTA_UNILATERAL_POSITIVA" : "TOLERANCIA_DIRECTA_UNILATERAL_NEGATIVA",
       direct_limits: true,
-      tolerance_text: `±${tol}`,
-      lower_deviation_mm: -tol,
-      upper_deviation_mm: tol,
-      limits_mm: {
-        lower: round(nominal - tol, 6),
-        upper: round(nominal + tol, 6)
-      }
-    };
-  }
-
-  m = directText.match(/(?:Ø|⌀|D(?:IAM(?:ETRO)?)?\.?\s*)?(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)\s*\/\s*-?\s*(\d+(?:\.\d+)?)/i);
-  if (m) {
-    const nominal = Number(m[1]);
-    const plus = Math.abs(Number(m[2]));
-    const minus = Math.abs(Number(m[3]));
-    return {
-      ok: true,
-      raw,
-      normalized: txt,
-      nominal,
-      tipo: "AGUJERO",
-      system: "DIRECT_LIMITS",
-      source: "TOLERANCIA_DIRECTA_BILATERAL",
-      direct_limits: true,
-      tolerance_text: `+${plus}/-${minus}`,
-      lower_deviation_mm: -minus,
-      upper_deviation_mm: plus,
-      limits_mm: {
-        lower: round(nominal - minus, 6),
-        upper: round(nominal + plus, 6)
-      }
-    };
-  }
-
-  m = directText.match(/(?:Ø|⌀|D(?:IAM(?:ETRO)?)?\.?\s*)?(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)(?!\s*\/)/i);
-  if (m) {
-    const nominal = Number(m[1]);
-    const plus = Math.abs(Number(m[2]));
-    return {
-      ok: true,
-      raw,
-      normalized: txt,
-      nominal,
-      tipo: "AGUJERO",
-      system: "DIRECT_LIMITS",
-      source: "TOLERANCIA_DIRECTA_UNILATERAL_POSITIVA",
-      direct_limits: true,
-      tolerance_text: `+${plus}`,
-      lower_deviation_mm: 0,
-      upper_deviation_mm: plus,
-      limits_mm: {
-        lower: round(nominal, 6),
-        upper: round(nominal + plus, 6)
-      }
+      tolerance_text: `${sign}${amount}${secondSign ? "/" + secondSign + secondAmount : ""}`,
+      lower_deviation_mm: lower,
+      upper_deviation_mm: upper,
+      limits_mm: { lower: round(nominal + lower, 6), upper: round(nominal + upper, 6) }
     };
   }
 

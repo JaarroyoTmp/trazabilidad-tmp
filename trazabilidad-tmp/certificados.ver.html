@@ -1196,6 +1196,14 @@
       return;
     }
 
+    if (cert.version_motor === "MT15" && cert.datos?.pauta?.procedimiento === "MT15-CAP-08") {
+      const {buildCertificateHTML} = await import("./calibraciones_mt15%20copy/core/metrology_core/report_engine.js");
+      document.open();
+      document.write(buildCertificateHTML({...cert.datos, numero_certificado:cert.numero}));
+      document.close();
+      return;
+    }
+
     const decisionGlobal = safeText(cert.decision_global);
     const reglaDecision = safeText(cert.regla_decision, "ILAC-G8");
     const uid = safeText(cert.calibracion_uid);
