@@ -197,7 +197,7 @@ ${pending ? `<p>Ensayo pendiente de dictamen de conformidad.</p><ul>${(datos.pen
 ${evaluacion?.comparablePoints ? `<p>Diferencia máxima subida/bajada: ${mm(evaluacion.maxHysteresisMm)} mm en ${evaluacion.comparablePoints} posiciones coincidentes.</p>` : ''}
 ${datos.ensayo_origen ? `<p>Identificador del ensayo de origen: ${escape(datos.ensayo_origen)}.</p>` : ''}
 <h2>Método y trazabilidad</h2>
-<p>Procedimiento ${escape(datos.metodo)} (§5.7, §5.8, §6.1 y tabla 13, anexo 8.4). Patrón ${escape(patron.nombre)} · ${escape(patron.codigo)} · Certificado ${escape(patron.certificado)}.</p>
+<p>Procedimiento ${escape(datos.metodo)} (§5.7, §5.9.4, §6.1 y tabla 13, anexo 8.4). Patrón ${escape(patron.nombre)} · ${escape(patron.codigo)} · Certificado ${escape(patron.certificado)}.</p>
 <p>Adaptador fijo, alineación del palpador y puesta a cero confirmados. Inicio ${mm(ambiente.temperatura[0])} °C y ${mm(ambiente.humedad[0])} % HR. Cierre ${mm(ambiente.temperatura[1])} °C y ${mm(ambiente.humedad[1])} % HR.</p>
 <h2>Criterio e incertidumbre</h2>
 ${criterio ? `<p>Referencia documentada: ${escape(criterio.document)}. Límite simétrico ±${mm(criterio.limitMm)} mm.

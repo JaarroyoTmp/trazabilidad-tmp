@@ -99,8 +99,8 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
     </div>
     <p id="progress" role="status"></p>
     <h2>Decisión e informe</h2>
-    <p id="di-method"><a href="https://www.cem.es/es/divulgacion/publicaciones/di-010-procedimiento-calibracion-comparadores-mecanicos" target="_blank" rel="noopener">CEM DI-010</a> · §5.7 recorrido, §5.8 repetibilidad, §6.1 y tabla 13 incertidumbre, anexo 8.4 banco.
-    La declaración usa la <a href="https://ilac.org/publications-and-resources/ilac-guidance-series/" target="_blank" rel="noopener">regla binaria con banda de guarda de ILAC G8</a>.</p>
+    <p id="di-method"><a href="https://www.cem.es/es/divulgacion/publicaciones/di-010-procedimiento-calibracion-comparadores-mecanicos" target="_blank" rel="noopener">CEM DI-010</a> · §5.7 recorrido, §5.9.4 repetibilidad, §6.1 y tabla 13 incertidumbre, anexo 8.4 banco.
+    La declaración usa la <a href="https://ilac.org/publications-and-resources/ilac-guidance-series/" target="_blank" rel="noopener">regla binaria con banda de guarda basada en ILAC G8</a>.</p>
     <p id="calibrator-method" hidden>MT‑15, capítulos 1 y 5, rev. 04 · Cálculo de Calibrator. El dictamen se aplica a los tres puntos indicados.</p>
     <div class="ambient">
       <label>Fecha de calibración<input id="date" type="date"></label>
@@ -143,7 +143,7 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
 <script type="module">
 import "./config.mjs";
 import { mt16Access } from "./mt16_cloud.js";
-import { downloadMT17, loadCloudMT17, mt17ReportNumber, publishMT17 } from "./mt17_reports.js?v=sin-firma";
+import { downloadMT17, loadCloudMT17, mt17ReportNumber, publishMT17 } from "./mt17_reports.js?v=referencias";
 import "./mt16_cloud_access.js?v=informes";
 import { COMPARADOR_DI010_REPEAT_COUNT as repeatCount, comparadorDI010Pair, comparadorDI010Plan, comparadorDI010Repeatability, evaluateComparadorDI010, isMechanicalComparatorRecord, CALIBRATOR_COUNT, comparadorCalibratorProfile, evaluateComparadorCalibrator, resolveComparadorBudget, resolveComparadorCriterion } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/comparador.js?v=calibrator";
 
