@@ -16,14 +16,23 @@ button{background:#2256a6;color:#fff;cursor:pointer}label{display:block;font-wei
 .identity{align-items:start;justify-content:space-between}.identity p{margin-top:3px}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #d7e3f2}th{background:#eff5fc}
 [hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+fieldset{margin:14px 0;padding:14px;border:1px solid #d1e0f2;border-radius:10px}
+legend{padding:0 6px;font-weight:750}
+.check{display:flex;align-items:baseline;gap:8px;margin:10px 0}.check input{width:auto}
+.table-wrap{overflow:auto}.table-wrap table{min-width:640px}
+#series input{min-width:72px;padding:6px}
+#decision[data-result="APTO"]{color:#146031}#decision[data-result="NO APTO"]{color:#a71925}
+button:disabled{opacity:.55;cursor:default}
+@media print{body,:root{background:#fff;color:#000}main{width:auto;margin:0}body a,button,#search-panel{display:none!important}header{margin-top:0}.panel{padding:8px;break-inside:auto}fieldset,tr{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}input,select{border:0;padding:0}#series input{min-width:0;padding:0}}
 </style>
 <script type="module" src="./config.mjs"></script>
 </head>
 <body>
 <main>
   <a href="./calibraciones.html">← Centro de Calibración</a>
-  <header><h1>MT18 · Micrómetros de exteriores e interiores</h1><p class="note">Calibración interna · Manual MT-15, revisión 04. La pauta identifica los puntos y tipos de patrón de cada alcance. La emisión del informe requiere los certificados y criterios de aceptación aplicables.</p></header>
-  <section class="panel">
+  <header><h1>MT18 · Micrómetros de exteriores e interiores</h1><p class="note">Calibración interna · Manual MT-15, revisión 04. Registra la comprobación del cero y las lecturas con patrones certificados. El borrador se guarda en este navegador.</p></header>
+  <section class="panel" id="search-panel">
     <h2>Buscar equipo</h2>
     <form id="search"><label for="query">Código, descripción o fabricante<input id="query" autocomplete="off" required></label><button>Buscar</button></form>
     <label id="choices-label" for="choices" hidden>Micrómetros encontrados<select id="choices"></select></label>
@@ -40,7 +49,41 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px
     <p id="plan-status" role="status"></p>
     <table id="point-table" hidden><thead><tr><th scope="col">Punto</th><th scope="col">Nominal (mm)</th><th scope="col">Lecturas</th></tr></thead><tbody id="points"></tbody></table>
   </section>
+  <section class="panel" id="worksheet" aria-labelledby="worksheet-title" hidden>
+    <h2 id="worksheet-title">Registro de calibración</h2>
+    <div class="grid">
+      <label>Fecha de calibración<input id="date" type="date" data-draft></label>
+      <label>Operario<input id="operator" autocomplete="off" data-draft></label>
+      <label>Tipo de indicación<select id="indication" data-draft><option value="">Selecciona</option><option value="analog">Analógica</option><option value="digital">Digital</option></select></label>
+    </div>
+    <label class="check"><input id="setup" type="checkbox" data-draft>Identificación, limpieza, contactos, embrague y freno comprobados.</label>
+    <label class="check" id="contacts-label" hidden><input id="contacts" type="checkbox" data-draft>Micrómetro de interiores analógico de tres contactos.</label>
+    <h3>Patrones utilizados</h3>
+    <p>Indica los datos certificados de cada patrón. Para una combinación de calas, registra los valores documentados de la composición.</p>
+    <div id="patterns"></div>
+    <fieldset>
+      <legend>Criterios de aceptación aprobados</legend>
+      <label>Documento y revisión<input id="criterion" data-draft></label>
+      <div class="grid">
+        <label>Cero · |corrección| máx. (mm)<input id="zero-c" inputmode="decimal" data-draft></label>
+        <label>Cero · U máx. (mm)<input id="zero-u" inputmode="decimal" data-draft></label>
+        <label>Calibración · |corrección| máx. (mm)<input id="cal-c" inputmode="decimal" data-draft></label>
+        <label>Calibración · U máx. (mm)<input id="cal-u" inputmode="decimal" data-draft></label>
+      </div>
+    </fieldset>
+    <label id="adjusted-label">Ajuste del cero tras las lecturas de recepción
+      <select id="adjusted" data-draft><option value="">Selecciona</option><option value="no">Sin ajuste</option><option value="yes">Cero ajustado</option></select>
+    </label>
+    <label id="adjustment-label" hidden>Ajuste realizado<input id="adjustment" data-draft></label>
+    <p id="repeat-note" hidden>La calibración reutiliza las cinco lecturas de recepción del anillo.</p>
+    <h3>Lecturas del micrómetro (mm)</h3>
+    <div class="table-wrap"><table><thead><tr><th>Punto</th><th>Nominal</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>L5</th><th>Corrección</th><th>U (k=2,87)</th></tr></thead><tbody id="series"></tbody></table></div>
+    <p id="decision" role="status"></p>
+    <ul id="issues" hidden></ul>
+    <button id="print" type="button">Imprimir registro / PDF</button>
+    <p>Registro local. La emisión y publicación oficial en Informes quedan pendientes.</p>
+  </section>
 </main>
-<script type="module" src="./mt18.mjs?v=manual-mt15"></script>
+<script type="module" src="./mt18.mjs?v=registro-calibracion"></script>
 </body>
 </html>
