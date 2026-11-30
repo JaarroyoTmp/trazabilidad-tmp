@@ -1,6 +1,6 @@
 import './config.mjs';
 import {paramioReportLogo} from './report_logo.js';
-import {tmpLabAddress, reportSignoffFields, reportSignoffStyles} from './report_signoff.js';
+import {tmpLabAddress, reportSignoffFields, reportSignoffStyles} from './report_signoff.js?v=sin-firma';
 
 const table = () => window.supabase.from('calibraciones_mt17');
 

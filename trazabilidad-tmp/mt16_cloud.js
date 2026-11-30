@@ -1,6 +1,6 @@
 import './config.mjs';
 import {planMT16Control} from './mt16_control.js';
-import {buildFormalMT16Report} from './mt16_report.js?v=autorizacion';
+import {buildFormalMT16Report} from './mt16_report.js?v=sin-firma';
 
 export async function mt16Access() {
   const client = window.supabase;

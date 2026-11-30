@@ -1,5 +1,5 @@
 import {paramioReportLogo} from './report_logo.js';
-import {tmpLabAddress, reportSignoffFields, reportSignoffStyles} from './report_signoff.js';
+import {tmpLabAddress, reportSignoffFields, reportSignoffStyles} from './report_signoff.js?v=sin-firma';
 
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll("\"",'&quot;');
 const checkNames={identificacion:'Identificación y marcado',limpieza:'Limpieza y superficies de contacto',integridad:'Integridad · sin daños',trazabilidad:'Vigencia del certificado del banco'};
