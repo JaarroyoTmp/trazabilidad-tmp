@@ -6,8 +6,8 @@ export function buildMicrometroExteriorProcedure(ctx = {}) {
   const rep = ctx.repeticiones || 5;
 
   let puntos;
-  if (max <= 25) puntos = [5, 10, 15, 20, 25];
-  else puntos = rangePoints(max, [0.1, 0.25, 0.5, 0.75, 0.95]);
+  if (max - min === 25) puntos = [5, 10, 15, 20, 25].map(offset => min + offset);
+  else puntos = rangePoints(max - min, [0.1, 0.25, 0.5, 0.75, 0.95]).map(offset => min + offset);
 
   puntos = clampPoints(puntos.filter((p) => p >= min), max);
 

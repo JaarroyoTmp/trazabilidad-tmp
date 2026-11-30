@@ -80,7 +80,7 @@
     </section>
 
     <section class="panel">
-      <div class="section-head"><div><div class="section-title">Resultados</div><div class="section-sub" id="results-info">Cargando inventario...</div></div></div>
+      <div class="section-head"><div><div class="section-title" id="equipment-results-title">Resultados</div><div class="section-sub" id="results-info">Cargando inventario...</div></div></div>
       <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Estado</th><th>Ubicación</th><th>Tipo</th><th>Vigencia</th><th>Próximo control</th><th>Acción</th></tr></thead><tbody id="equipment-body"><tr><td colspan="8">Cargando...</td></tr></tbody></table></div>
       <div id="equipment-detail" class="detail" style="display:none"></div>
     </section>
@@ -114,14 +114,19 @@
 <script type="module" src="config.mjs"></script>
 <script type="module">
 import { equipoQrHtml } from "./equipo_qr.mjs";
-import { rutaMetrologica } from "./ruta_metrologica.mjs";
-import { loadAllInstruments } from "./instrumentos_loader.mjs";
+import { rutaMetrologica } from "./ruta_metrologica.mjs?v=mt18";
+import { loadAllInstruments, nombreMaquina } from "./instrumentos_loader.mjs?v=maquinas";
 import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
 const sb = window.supabase;
 const $ = s => document.querySelector(s);
 let activos = [], ubicMap = new Map(), registros = [], idx = 0;
 const params = new URLSearchParams(location.search);
+const maquina = params.get('maquina')?.trim() || '';
 const filtroVigencia = $('#filter-cal');
+if (maquina) {
+  $('#equipment-results-title').textContent = 'Equipos de ' + maquina;
+  $('#filter-location').disabled = true;
+}
 const filtrosAvisos = new Set(['FUERA','VENCIDO','SIN_FECHA','NO_APTO']);
 const filtroInicial = params.get('vigencia');
 $('#equipment-search').value = params.get('codigo') || '';
@@ -165,7 +170,9 @@ async function cargarEquipos(){
   ]);
   if(error){$('#equipment-body').innerHTML='<tr><td colspan="8">Error cargando instrumentos.</td></tr>';return}
   ubicMap=new Map((ubs||[]).map(u=>[u.id,u]));
-  activos=(inst||[]).filter(i=>!esEquipoRetirado(i));
+  activos=(inst||[]).filter(i=>!esEquipoRetirado(i) &&
+    (!maquina || nombreMaquina(i,ubicMap.get(i.ubicacion_id))===maquina));
+  if (maquina) $('#filter-location').closest('.field').hidden = true;
   const locs=[...new Set(activos.map(i=>ubicInfo(i).nombre).filter(x=>x&&x!=='—'))].sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base'}));
   $('#filter-location').innerHTML='<option value="">Todas</option>'+locs.map(x=>`<option>${esc(x)}</option>`).join('');
   if(locs.includes(ubicacionSeleccionada)) $('#filter-location').value=ubicacionSeleccionada;
@@ -213,8 +220,9 @@ function renderEquipos(){
   avisos.hidden=!filtrosAvisos.has(cf);
   for(const b of avisos.querySelectorAll('[data-attention]')) b.setAttribute('aria-pressed',String(b.dataset.attention===cf));
   const rows=filtrados();
+  if (maquina) rows.sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo),'es',{numeric:true}));
   const info=$('#results-info');
-  info.textContent=`${rows.length} de ${activos.length} equipos activos${rows.length>250 ? " · Se muestran 250. Filtra para acotar la lista." : ""}`;
+  info.textContent=`${rows.length} de ${activos.length} equipos activos${!maquina && rows.length>250 ? " · Se muestran 250. Filtra para acotar la lista." : ""}`;
   if(filtrosAvisos.has(cf)||cf==='PROXIMA'){
     const nota=document.createElement('span');
     nota.className='priority-note';
@@ -223,7 +231,7 @@ function renderEquipos(){
   }
   const body=$('#equipment-body');
   if(!rows.length){body.innerHTML='<tr><td colspan="8">No hay equipos que coincidan con los filtros.</td></tr>';$('#equipment-detail').style.display='none';return}
-  body.innerHTML=rows.slice(0,250).map(i=>{const ui=ubicInfo(i),c=calStatus(i),prox=c.fecha;return `<tr data-code="${esc(i.codigo)}"><td><strong>${esc(i.codigo)}</strong><br>${equipoQrHtml(i.codigo)}</td><td>${esc(i.descripcion||'—')}</td><td>${esc(i.estado||'—')}</td><td>${esc(ui.nombre)}</td><td>${esc(ui.tipo)}</td><td><span class="chip ${c.cls}">${c.txt}</span></td><td>${fmtDate(prox)}</td><td><button class="btn btn-soft" data-detail="${esc(i.codigo)}">Detalle</button> <a class="btn" href="/qr/qr.info_instrumentos.html?codigo=${encodeURIComponent(i.codigo||'')}&vista=ficha">Ficha</a></td></tr>`}).join('');
+  body.innerHTML=(maquina ? rows : rows.slice(0,250)).map(i=>{const ui=ubicInfo(i),c=calStatus(i),prox=c.fecha;return `<tr data-code="${esc(i.codigo)}"><td><strong>${esc(i.codigo)}</strong><br>${equipoQrHtml(i.codigo)}</td><td>${esc(i.descripcion||'—')}</td><td>${esc(i.estado||'—')}</td><td>${esc(ui.nombre)}</td><td>${esc(ui.tipo)}</td><td><span class="chip ${c.cls}">${c.txt}</span></td><td>${fmtDate(prox)}</td><td><button class="btn btn-soft" data-detail="${esc(i.codigo)}">Detalle</button> <a class="btn" href="/qr/qr.info_instrumentos.html?codigo=${encodeURIComponent(i.codigo||'')}&vista=ficha">Ficha</a></td></tr>`}).join('');
   body.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>mostrarDetalle(b.dataset.detail)));
   const exact=rows.find(i=>norm(i.codigo)===norm($('#equipment-search').value));if(exact)mostrarDetalle(exact.codigo);
 }

@@ -760,7 +760,7 @@
 <script type="module">
 import { ponerQrEquipo } from "../equipo_qr.mjs";
   import { controlaPorMT16, fechaVigenciaInstrumento, esNoApto, esAptoMT17 } from "../vigencia_instrumento.mjs?v=mt17-agenda";
-  import { rutaMetrologica } from "../ruta_metrologica.mjs";
+  import { rutaMetrologica } from "../ruta_metrologica.mjs?v=mt18";
   const supa = window.supabase;
   const params = new URLSearchParams(location.search);
   const escape = value => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");

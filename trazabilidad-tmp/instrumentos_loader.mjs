@@ -28,3 +28,13 @@ export async function loadAllInstruments(client, columns, pageSize = 500) {
     return { data: null, error };
   }
 }
+
+export function nombreMaquina(instrumento, ubicacion) {
+  if (String(ubicacion?.tipo ?? "").trim().toLowerCase() === "taller") {
+    return String(ubicacion.nombre || instrumento.ubicacion_actual || "").trim();
+  }
+  if (String(instrumento.ubicacion ?? "").trim().toLowerCase() === "taller") {
+    return String(instrumento.ubicacion_actual ?? "").trim();
+  }
+  return "";
+}

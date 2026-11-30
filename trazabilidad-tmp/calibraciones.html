@@ -43,7 +43,7 @@
       <a class="card" href="mt15.html"><div class="head"><div class="icon green">▭</div><span class="chip">Activo</span></div><h3>MT15 · Tampones lisos P/NP</h3><p>Calibración de tampones lisos pasa/no pasa.</p><div class="meta"><span>ISO 286</span><span>ISO 1938</span><span>ILAC-G8</span></div><div class="action">Abrir MT15 →</div></a>
       <a class="card" href="mt17.html"><div class="head"><div class="icon cyan">↕</div><span class="chip">Activo</span></div><h3>MT17 · Comparadores / relojes</h3><p>Calibración de relojes comparadores mecánicos centesimales y milesimales. Dictamen según la pauta documentada del equipo.</p><div class="meta"><span>MT-15 rev. 04 · Calibrator</span><span>CEM DI-010</span><span>ILAC G8 · vía DI-010</span></div><div class="action">Abrir MT17 →</div></a>
       <a class="card disabled" href="#"><div class="head"><div class="icon orange">▣</div><span class="chip pending">Pendiente</span></div><h3>Pie de rey</h3><p>Exterior, interior, profundidad y sonda. Procedimiento guiado pendiente.</p><div class="meta"><span>DIN 862</span><span>Resolución</span></div><div class="action">Módulo futuro</div></a>
-      <a class="card disabled" href="#"><div class="head"><div class="icon purple">⌐</div><span class="chip pending">Pendiente</span></div><h3>Micrómetros</h3><p>Exteriores e interiores. Control de cero, paralelismo y puntos de rango.</p><div class="meta"><span>ISO 3611</span><span>Bloques</span></div><div class="action">Módulo futuro</div></a>
+      <a class="card" href="mt18.html"><div class="head"><div class="icon purple">⌐</div><span class="chip pending">En preparación</span></div><h3>MT18 · Micrómetros</h3><p>Exteriores e interiores. Consulta el equipo, su rango y la propuesta de puntos.</p><div class="action">Abrir MT18 →</div></a>
       <a class="card disabled" href="#"><div class="head"><div class="icon blue">⫶</div><span class="chip pending">Pendiente</span></div><h3>Columna / altura</h3><p>Columnas, alturas, escalas y puntos de verificación.</p><div class="meta"><span>Linealidad</span></div><div class="action">Módulo futuro</div></a>
       <a class="card disabled" href="#"><div class="head"><div class="icon red">⚖</div><span class="chip pending">Pendiente</span></div><h3>Balanzas</h3><p>Carga, excentricidad, repetibilidad y masas patrón.</p><div class="meta"><span>OIML</span></div><div class="action">Módulo futuro</div></a>
       <a class="card disabled" href="#"><div class="head"><div class="icon orange">↻</div><span class="chip pending">Pendiente</span></div><h3>Dinamométricas</h3><p>Par, sentido, repetibilidad y trazabilidad del patrón de torque.</p><div class="meta"><span>ISO 6789</span></div><div class="action">Módulo futuro</div></a>
@@ -58,7 +58,7 @@
 
 <script type="module">
 import { equipoQrHtml } from "./equipo_qr.mjs";
-import {rutaMetrologica as classify} from "./ruta_metrologica.mjs";
+import {rutaMetrologica as classify} from "./ruta_metrologica.mjs?v=mt18";
 const $=s=>document.querySelector(s); const supabase=window.supabase;
 function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")}
 async function findEquipment(code){
@@ -71,7 +71,7 @@ async function findEquipment(code){
 }
 function render(inst,route,msg="",enInventario=false){
  const box=$("#searchResult"); box.classList.add("show");
- box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><strong>${esc(route.label)}</strong><br><span style="color:#66809a;font-size:13px">${esc(inst.codigo||"-")} · ${esc(inst.descripcion||inst.descripcion_equipo||"-")} · ${esc(inst.rango||"-")}</span><div>${route.notes.map(n=>`<span class="pill">${esc(n)}</span>`).join("")}</div>${msg?`<div style="margin-top:8px;color:#66809a;font-size:12px">${esc(msg)}</div>`:""}</div><div style="display:flex;align-items:center;gap:12px">${enInventario?equipoQrHtml(inst.codigo,false):""}${route.future?`<span class="btn">Sin módulo asignado</span>`:`<a class="btn primary" href="${esc(route.href)}">Abrir módulo</a>`}</div></div>`;
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><strong>${esc(route.label)}</strong><br><span style="color:#66809a;font-size:13px">${esc(inst.codigo||"-")} · ${esc(inst.descripcion||inst.descripcion_equipo||"-")} · ${esc(inst.rango||"-")}</span><div>${route.notes.map(n=>`<span class="pill">${esc(n)}</span>`).join("")}</div>${msg?`<div style="margin-top:8px;color:#66809a;font-size:12px">${esc(msg)}</div>`:""}</div><div style="display:flex;align-items:center;gap:12px">${enInventario?equipoQrHtml(inst.codigo,false):""}${route.future?`<span class="btn">Sin módulo asignado</span>`:`<a class="btn primary" href="${esc(route.href)}">${route.module==="MT18"?"Preparar en MT18":"Abrir módulo"}</a>`}</div></div>`;
 }
 async function search(){
  const code=$("#equipmentCode").value.trim(); if(!code){$("#searchResult").classList.add("show");$("#searchResult").innerHTML="<strong>Introduce un código o designación.</strong>";return}

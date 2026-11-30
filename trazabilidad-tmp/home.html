@@ -399,21 +399,13 @@
 
 
     /* Equipos por maquina */
-    .machine-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-    .machine-toolbar select,.machine-toolbar input{
-      border:1px solid var(--line2);border-radius:12px;background:#fff;padding:10px 13px;color:#0d2b50;outline:0;font-size:12px;
-    }
-    .machine-toolbar select{min-width:250px}
-    .machine-toolbar input{min-width:220px;flex:1}
-    .machine-summary{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
-    .machine-count{font-size:12px;font-weight:900;color:#0d2b50;background:#edf7ff;border:1px solid #bfdbfe;border-radius:999px;padding:5px 10px}
     .machine-empty{padding:18px;border:1px dashed var(--line2);border-radius:14px;background:#f8fbff;color:#66809a;text-align:center;font-size:13px}
 
     /* Resumen real por máquina */
     .machine-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:8px 0 14px}
     .machine-overview-card{border:1px solid #d7e7f6;background:#fff;border-radius:13px;padding:10px 12px;cursor:pointer;transition:.16s ease;text-align:left}
     .machine-overview-card:hover{transform:translateY(-1px);box-shadow:var(--shadow2);border-color:#93c5fd}
-    .machine-overview-card.active{border-color:#2563eb;background:#eff6ff}
+    .machine-overview-card:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
     .machine-overview-name{font-size:12px;font-weight:900;color:#173d63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .machine-overview-count{font-size:22px;font-weight:950;color:#2563eb;margin-top:2px}
     .machine-overview-label{font-size:10px;color:#6b8299}
@@ -447,12 +439,6 @@
 
     footer{grid-column:1/-1;text-align:center;color:#66809a;font-size:12px;padding:6px 0}
 
-    dialog::backdrop{background:rgba(13,35,64,.32)}
-    dialog{border:1px solid var(--line);border-radius:18px;background:#fff;color:#0d2b50;max-width:940px;width:min(96vw,940px);padding:16px;box-shadow:0 25px 70px rgba(13,35,64,.22)}
-    .dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
-    .dialog-title{font-size:17px;font-weight:900}.dialog-sub{font-size:12px;color:#66809a}.dialog-table-wrap{max-height:420px;overflow:auto;border-radius:12px;border:1px solid var(--line)}
-    .dialog-table{width:100%;border-collapse:collapse;font-size:12px}.dialog-table th,.dialog-table td{padding:8px;border-bottom:1px solid #eaf1f7;white-space:nowrap;text-align:left}.dialog-table thead{background:#f5f9fd;position:sticky;top:0}
-    .dialog-footer{display:flex;justify-content:flex-end;margin-top:8px;gap:6px;font-size:12px;color:#66809a}
 
     .toast,.alert-globe,.chat-fab,#chat-panel{display:none!important}
 
@@ -468,7 +454,7 @@
       .nav-list{flex-direction:row;overflow:visible}.nav-item{min-width:70px;flex-direction:column;font-size:10px;gap:4px;padding:8px}
       .sidebar-status,.version-side{display:none}
       .main{padding:14px}.topbar{flex-direction:column;align-items:stretch}.top-actions{justify-content:space-between}.global-search{width:100%;min-width:0}.user-pill{display:none}
-      .kpi-row{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}.machine-toolbar select,.machine-toolbar input{width:100%;min-width:0}
+      .kpi-row{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}
     }
   
 
@@ -509,33 +495,26 @@
       .program-menu-grid{grid-template-columns:repeat(8,1fr);gap:4px}
       .program-card{min-height:36px;border-radius:8px;padding:3px;gap:2px;font-size:9px;flex-direction:row}
       .program-ico{width:20px;height:20px;border-radius:6px;font-size:11px;flex:0 0 auto}
-      .dashboard{flex:1;min-height:0;grid-template-columns:repeat(12,1fr);grid-template-rows:74px minmax(215px,1.25fr) minmax(150px,.8fr) 14px;gap:6px;overflow:hidden}
+      .dashboard{flex:1;min-height:0;grid-template-columns:repeat(12,1fr);grid-template-rows:74px minmax(260px,1.65fr) minmax(150px,.8fr) 14px;gap:6px;overflow:hidden}
       .kpi-row{grid-column:1/-1;grid-row:1;grid-template-columns:repeat(6,1fr);gap:6px;min-height:0}
       .kpi-card{min-height:0;height:74px;box-sizing:border-box;padding:8px 10px;border-radius:12px;grid-template-columns:38px 1fr;gap:8px}
       .kpi-icon{width:36px;height:36px;border-radius:10px;font-size:17px}.kpi-card .kpi-label{font-size:10px}.kpi-card .kpi-value{font-size:22px;margin-top:0}.kpi-card .kpi-extra{font-size:9px;margin-top:1px}
       .panel{padding:8px;border-radius:12px;overflow:hidden}.panel-head,.mov-header{margin-bottom:5px;gap:6px;flex-wrap:nowrap}.section-title{font-size:12px}.muted{font-size:9px;margin-top:1px}.badge{font-size:9px;padding:3px 6px}
-      .machine-section{grid-column:1/span 7;grid-row:2;min-height:0;display:flex;flex-direction:column;border-width:1px}
-      .mov-section{grid-column:8/span 5;grid-row:2;min-height:0;display:flex;flex-direction:column}
+      .machine-section{grid-column:1/span 3;grid-row:2;min-height:0;display:flex;flex-direction:column;border-width:1px}
+      .mov-section{grid-column:4/span 9;grid-row:2;min-height:0;display:flex;flex-direction:column}
       .chart-card{grid-column:1/span 4;grid-row:3;min-height:0}.chart-card2{grid-column:5/span 8;grid-row:3;min-height:0}
       footer{grid-column:1/-1;grid-row:4;font-size:8px;line-height:12px;padding:0}
-      .machine-toolbar{gap:4px;flex-wrap:nowrap}.machine-toolbar select,.machine-toolbar input{padding:5px 7px;font-size:9px;border-radius:8px}.machine-toolbar select{min-width:145px}.machine-toolbar input{min-width:130px}
       .machine-overview-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:3px 0 5px;overflow:visible;flex:0 0 auto;padding:0}
       .machine-overview-card{min-width:0;padding:4px 7px;border-radius:8px}.machine-overview-name{font-size:9px}.machine-overview-count{font-size:16px;margin-top:0}.machine-overview-label{font-size:8px}
-      .machine-summary{margin:0 0 4px;gap:4px}.machine-count{font-size:9px;padding:3px 6px}.machine-empty{padding:8px;font-size:9px;flex:1;display:grid;place-items:center}
-      #table-machine-equipment{display:block;overflow:auto;max-height:120px;width:100%}#table-machine-equipment thead{position:sticky;top:0;z-index:1}#table-machine-equipment tbody,#table-machine-equipment thead{width:100%}
       .mini-table{font-size:9px}.mini-table th,.mini-table td{padding:4px 5px}
       .mov-toolbar{gap:4px;flex-wrap:nowrap}.mov-toolbar input,.mov-toolbar select{padding:5px 7px;font-size:9px;min-width:0}.mov-toolbar input{width:110px}.mov-toolbar select{width:120px}
-      #table-movimientos{display:block;overflow:auto;flex:1;min-height:0}#table-movimientos thead{position:sticky;top:0;z-index:1}.mov-pagination{margin-top:4px;font-size:9px}.mov-pagination .btn{padding:3px 6px;font-size:9px}
+      .mov-pagination{margin-top:4px;font-size:9px}.mov-pagination .btn{padding:3px 6px;font-size:9px}
       .status-total{font-size:17px;margin:4px 0}.status-stack{height:14px;margin-bottom:5px}.status-legend{margin-top:3px}.legend>div{font-size:9px!important;margin:2px 0!important}
       .month-bars{height:105px;gap:4px;padding-top:2px}.month-bar-wrap{height:76px}.month-value,.month-label{font-size:8px}.month-bar{width:min(20px,72%)}
     }
 
 
     /* HOME V7 - Equipos por maquina: mosaico completo, sin desplazamiento lateral */
-    .machine-more-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 5px;font-size:9px;color:#617b94;min-height:28px;flex:0 0 auto}
-    .machine-more-row .btn{padding:4px 8px;font-size:9px}
-    #machine-all-dialog{max-width:1180px;width:min(96vw,1180px)}
-    #machine-all-dialog .dialog-table-wrap{max-height:66vh}
 
     .chart-card2 .section-title{font-size:17px}
     .chart-card2 .muted{font-size:12px}
@@ -549,68 +528,24 @@
     .month-summary strong{font-size:14px}
     .month-summary .sq,.status-legend .sq{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;flex:none}
     .status-legend>div{display:flex;justify-content:space-between;gap:8px}
-    /* Una sola fuente de verdad para el mosaico de maquinas. */
-    #machine-overview-grid{
-      display:grid!important;
-      grid-template-columns:repeat(8,minmax(0,1fr))!important;
-      gap:4px!important;
-      margin:3px 0 5px!important;
-      overflow:visible!important;
-      width:100%!important;
-      padding:0!important;
+    .machine-overview-grid{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));min-height:0;overflow:auto}
+    .machine-overview-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;text-decoration:none}
+    .machine-overview-count{grid-column:2;grid-row:1 / span 2}
+    .machine-overview-name{white-space:normal;overflow-wrap:anywhere}
+    .mov-table-wrap{overflow:auto;min-height:0;max-height:560px}
+    #table-movimientos{width:100%;min-width:700px}
+    #table-movimientos thead{position:sticky;top:0;background:#f4f8fc;z-index:1}
+    #table-movimientos th:nth-child(2),#table-movimientos td:nth-child(2){min-width:94px}
+    @media (min-width:1100px){
+      .machine-section{grid-column:1/span 3}
+      .mov-section{grid-column:4/span 9}
     }
-    #machine-overview-grid .machine-overview-card{
-      width:100%!important;
-      min-width:0!important;
-      max-width:none!important;
-      min-height:30px!important;
-      padding:3px 5px!important;
-      border-radius:8px!important;
-      display:grid!important;
-      grid-template-columns:minmax(0,1fr) auto;
-      grid-template-rows:auto auto;
-      column-gap:4px;
-      align-items:center;
-    }
-    #machine-overview-grid .machine-overview-name{
-      font-size:8.5px!important;
-      line-height:1.05!important;
-      grid-column:1;
-      grid-row:1;
-      min-width:0;
-      white-space:nowrap;
-      overflow:hidden;
-      text-overflow:ellipsis;
-    }
-    #machine-overview-grid .machine-overview-count{
-      font-size:14px!important;
-      line-height:1!important;
-      margin:0!important;
-      grid-column:2;
-      grid-row:1/3;
-      align-self:center;
-    }
-    #machine-overview-grid .machine-overview-label{
-      font-size:7px!important;
-      line-height:1!important;
-      grid-column:1;
-      grid-row:2;
+    @media (min-width:1500px) and (min-height:800px){
+      .mov-table-wrap{flex:1;max-height:none}
+      #table-movimientos{display:table;overflow:visible}
+      .machine-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
 
-    @media (min-width:1500px) and (min-height:800px){
-      .machine-section{overflow:hidden}
-      #table-machine-equipment{display:table!important;overflow:visible!important;max-height:none!important;width:100%;table-layout:fixed}
-      #table-machine-equipment th:nth-child(1),#table-machine-equipment td:nth-child(1){width:12%}
-      #table-machine-equipment th:nth-child(2),#table-machine-equipment td:nth-child(2){width:39%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      #table-machine-equipment th:nth-child(3),#table-machine-equipment td:nth-child(3){width:14%}
-      #table-machine-equipment th:nth-child(4),#table-machine-equipment td:nth-child(4){width:18%}
-      #table-machine-equipment th:nth-child(5),#table-machine-equipment td:nth-child(5){width:17%}
-    }
-    @media(max-width:1700px){#machine-overview-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
-    @media(max-width:1450px){#machine-overview-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
-    @media(max-width:1200px){#machine-overview-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
-    @media(max-width:760px){#machine-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-  
     /* Consultas: acceso protegido + avisos en Home */
     .consultas-card{position:relative}
     .consultas-alert-badge{
@@ -633,11 +568,6 @@
     .kpi-link{display:block;min-width:0;border-radius:12px}
     .kpi-link:hover .kpi-card{border-color:#2563eb;box-shadow:0 3px 12px #1659a420}
     .kpi-link:focus-visible{outline:3px solid #2d6dc3;outline-offset:2px}
-    #machine-overview-grid[hidden],.machine-list[hidden],#machine-clear[hidden],#machine-view-all[hidden]{display:none!important}
-    .machine-list{overflow:auto;min-height:0;max-height:360px;border:1px solid #dbe7f2;border-radius:9px}
-    .machine-list th{position:sticky;top:0;z-index:1;background:#eff5fb}
-    .machine-list #table-machine-equipment{margin:0}
-    .machine-list .mini-table td{padding:7px 8px;font-size:12px}
     #table-movimientos .mov-fecha,#table-movimientos .mov-dato{font-size:12px;color:#123858;line-height:1.35}
     #table-movimientos .mov-dato{font-weight:750}
     .mov-fecha span{display:block;color:#526c86;font-size:10px}
@@ -645,8 +575,6 @@
     .chart-card2 .month-label{font-size:12px}
     .month-summary{padding-top:5px;gap:10px 18px}
     @media (min-width:1500px) and (min-height:800px){
-      .machine-list{flex:1;max-height:none}
-      .machine-list td .btn{padding:4px 7px;font-size:10px}
       #table-movimientos th:nth-child(3){min-width:85px}
     }
   </style>
@@ -748,45 +676,11 @@
         <div class="panel-head">
           <div>
             <h2 class="section-title">Equipos por máquina</h2>
-            <p class="muted">Consulta qué equipos están asignados actualmente a cada máquina según su ubicación actual.</p>
-          </div>
-          <div class="machine-toolbar">
-            <select id="machine-select">
-              <option value="">Selecciona máquina...</option>
-            </select>
-            <input id="machine-search" type="text" placeholder="Filtrar por código o descripción..." disabled>
+            <p class="muted">Pulsa una máquina para abrir su listado de equipos.</p>
           </div>
         </div>
         <div id="machine-overview-grid" class="machine-overview-grid"></div>
-        <div class="machine-summary">
-          <span class="machine-count" id="machine-count">Selecciona una máquina</span>
-          <span class="badge badge-soft" id="machine-status">Ubicación actual de instrumentos</span>
-          <button type="button" class="btn" id="machine-clear" hidden>Ver máquinas</button>
-          <button type="button" class="btn btn-primary" id="machine-view-all" hidden>Ampliar listado</button>
-        </div>
-        <div id="machine-empty" class="machine-empty">Selecciona una máquina para ver los equipos que tiene actualmente.</div>
-        <div class="machine-list" id="machine-list" hidden>
-        <table class="mini-table" id="table-machine-equipment">
-          <thead>
-            <tr><th>Código</th><th>Descripción</th><th>Vigencia</th><th>Próximo control</th><th>Acciones</th></tr>
-          </thead>
-          <tbody id="tbody-machine-equipment"></tbody>
-        </table>
-        </div>
-              </section>
-
-      <dialog id="machine-all-dialog">
-        <div class="dialog-header">
-          <div><div class="dialog-title" id="machine-dialog-title">Equipos por máquina</div><div class="dialog-sub" id="machine-dialog-sub"></div></div>
-          <button type="button" class="btn" id="machine-dialog-close">Cerrar</button>
-        </div>
-        <div class="dialog-table-wrap">
-          <table class="dialog-table">
-            <thead><tr><th>Código</th><th>Descripción</th><th>Vigencia</th><th>Próximo control</th><th>Acciones</th></tr></thead>
-            <tbody id="machine-dialog-body"></tbody>
-          </table>
-        </div>
-      </dialog>
+      </section>
 
       <section class="mov-section panel">
         <div class="mov-header">
@@ -803,10 +697,10 @@
             </select>
           </div>
         </div>
-        <table class="mini-table" id="table-movimientos">
+        <div class="mov-table-wrap"><table class="mini-table" id="table-movimientos">
           <thead><tr><th>Fecha</th><th>Código</th><th>Destino</th><th>Tipo</th><th>Operario 1</th><th>Operario 2</th><th>Responsable</th><th>Vigencia</th><th>Acciones</th></tr></thead>
           <tbody id="tbody-movimientos"><tr><td colspan="9">Cargando movimientos...</td></tr></tbody>
-        </table>
+        </table></div>
         <div class="mov-pagination">
           <div><button class="btn" id="mov-prev">&lt; Anterior</button><button class="btn" id="mov-next">Siguiente &gt;</button></div>
           <div id="mov-page-info">–</div>
@@ -850,9 +744,8 @@
 <!-- SCRIPT PRINCIPAL DASHBOARD (KPIs + MOVIMIENTOS) -->
 <script type="module">
 import { equipoQrHtml } from "./equipo_qr.mjs";
-import { loadAllInstruments } from "./instrumentos_loader.mjs";
-import { rutaMetrologica } from "./ruta_metrologica.mjs";
-import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
+import { loadAllInstruments, nombreMaquina } from "./instrumentos_loader.mjs?v=maquinas";
+import { CAMPOS_INVENTARIO, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
   const supabase = window.supabase;
 
 
@@ -979,21 +872,7 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
   let cacheInstrumentosHome = [];
   const MOV_POR_PAG = 6;
 
-  const machineSelect = document.getElementById("machine-select");
-  const machineSearch = document.getElementById("machine-search");
-  const machineCount = document.getElementById("machine-count");
-  const machineStatus = document.getElementById("machine-status");
-  const machineEmpty = document.getElementById("machine-empty");
-  const machineList = document.getElementById("machine-list");
-  const machineClear = document.getElementById("machine-clear");
-  const tbodyMachineEquipment = document.getElementById("tbody-machine-equipment");
   const machineOverviewGrid = document.getElementById("machine-overview-grid");
-  const machineViewAll = document.getElementById("machine-view-all");
-  const machineAllDialog = document.getElementById("machine-all-dialog");
-  const machineDialogTitle = document.getElementById("machine-dialog-title");
-  const machineDialogSub = document.getElementById("machine-dialog-sub");
-  const machineDialogBody = document.getElementById("machine-dialog-body");
-  const machineDialogClose = document.getElementById("machine-dialog-close");
   const statusStack = document.getElementById("status-stack");
   const statusTotal = document.getElementById("status-total");
   const monthBars = document.getElementById("month-bars");
@@ -1097,9 +976,7 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
     [kpi_card_total,kpi_card_uso,kpi_card_lab,kpi_card_cal,kpi_card_prox,kpi_card_fuera].forEach(animateCard);
 
     renderEstadoGeneral({total, vigentes, fuera, sinFecha});
-    refrescarSelectorMaquinas();
     renderMachineOverview();
-    renderEquiposMaquina();
   }
 
   function renderEstadoGeneral({total, vigentes, fuera, sinFecha}) {
@@ -1158,139 +1035,24 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
   }
 
   // ====== EQUIPOS POR MAQUINA ======
-  function esLaboratorio(ubicacion){
-    return String(ubicacion || "").trim().toLowerCase() === "laboratorio";
-  }
-
-  function obtenerNombreMaquina(inst){
-    const u = cacheUbicacionesHome.get(inst?.ubicacion_id);
-    if (String(u?.tipo || "").trim().toLowerCase() === "taller") return String(u?.nombre || inst?.ubicacion_actual || "").trim();
-    if (String(inst?.ubicacion || "").trim().toLowerCase() === "taller") return String(inst?.ubicacion_actual || "").trim();
-    return "";
-  }
-
-  function refrescarSelectorMaquinas(){
-    if (!machineSelect) return;
-    const actual = machineSelect.value;
-    const maquinas = Array.from(new Set((cacheInstrumentosHome || []).map(obtenerNombreMaquina).filter(Boolean)))
-      .sort((a,b) => a.localeCompare(b, "es", {sensitivity:"base"}));
-    machineSelect.innerHTML = `<option value="">Selecciona máquina...</option>` +
-      maquinas.map(m => `<option value="${escapeHome(m)}">${escapeHome(m)}</option>`).join("");
-    if (actual && maquinas.includes(actual)) machineSelect.value = actual;
-  }
-
   function renderMachineOverview(){
-    if (!machineOverviewGrid) return;
     const counts = new Map();
-    (cacheInstrumentosHome || []).forEach(inst => {
-      const m = obtenerNombreMaquina(inst);
-      if (m) counts.set(m, (counts.get(m) || 0) + 1);
-    });
-    const rows = [...counts.entries()].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0],"es",{sensitivity:"base"}));
-    if (!rows.length){
-      machineOverviewGrid.innerHTML = '<div class="machine-empty" style="grid-column:1/-1">No hay ubicaciones de tipo Taller con equipos activos.</div>';
-      return;
+    for (const inst of cacheInstrumentosHome) {
+      const machine = nombreMaquina(inst, cacheUbicacionesHome.get(inst.ubicacion_id));
+      if (machine) counts.set(machine, (counts.get(machine) || 0) + 1);
     }
-    machineOverviewGrid.innerHTML = rows.map(([name,count]) => `<button type="button" class="machine-overview-card${machineSelect?.value===name?' active':''}" data-machine="${escapeHome(name)}">
-      <div class="machine-overview-name">${escapeHome(name)}</div><div class="machine-overview-count">${count}</div><div class="machine-overview-label">equipo${count===1?'':'s'}</div>
-    </button>`).join('');
-    machineOverviewGrid.querySelectorAll('[data-machine]').forEach(btn => btn.addEventListener('click', () => {
-      if (machineSelect) machineSelect.value = btn.dataset.machine || '';
-      if (machineSearch) machineSearch.value = '';
-      renderMachineOverview();
-      renderEquiposMaquina();
-    }));
-  }
-
-  function formatDateOnly(str){
-    const d = parseDate(str);
-    return d ? d.toLocaleDateString("es-ES") : "—";
+    const rows = [...counts].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0],"es",{sensitivity:"base"}));
+    machineOverviewGrid.innerHTML = rows.map(([name,count]) =>
+      `<a class="machine-overview-card" href="equipos-referencia-consulta.html?maquina=${encodeURIComponent(name)}">
+        <span class="machine-overview-name">${escapeHome(name)}</span>
+        <span class="machine-overview-count">${count}</span>
+        <span class="machine-overview-label">equipo${count===1?'':'s'}</span>
+      </a>`).join('') || '<p class="machine-empty">No hay máquinas con equipos activos.</p>';
   }
 
   function escapeHome(v){
     return String(v ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"','&quot;');
   }
-
-  function machineRowHtml(inst){
-    const cal = estadoCalibracionFromInstrumento(inst);
-    const chip = `<span class="calib-chip ${cal.clase}">${escapeHome(cal.estado)}</span>`;
-    const prox = estadoVigencia(inst).fecha;
-    const control = controlaPorMT16(inst) ? " · MT16" : rutaMetrologica(inst).module === "MT17" ? " · MT17" : "";
-    return `<tr>
-      <td><strong>${escapeHome(inst.codigo || "")}</strong><br>${equipoQrHtml(inst.codigo)}</td>
-      <td title="${escapeHome(inst.descripcion || "-")}">${escapeHome(inst.descripcion || "-")}</td>
-      <td>${chip}</td>
-      <td>${formatDateOnly(prox)}${control}</td>
-      <td><a class="btn" href="/qr/qr.info_instrumentos.html?codigo=${encodeURIComponent(inst.codigo || "")}">Ver ficha</a></td>
-    </tr>`;
-  }
-
-  function getEquiposMaquinaActual(){
-    const maquina = machineSelect?.value || "";
-    const q = (machineSearch?.value || "").trim().toLowerCase();
-    const todos = (cacheInstrumentosHome || []).filter(inst => obtenerNombreMaquina(inst) === maquina)
-      .sort((a,b) => String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", {numeric:true}));
-    const filtrados = todos.filter(inst => !q ||
-      String(inst.codigo || "").toLowerCase().includes(q) ||
-      String(inst.descripcion || "").toLowerCase().includes(q));
-    return {maquina,q,todos,filtrados};
-  }
-
-  function renderEquiposMaquina(){
-    if (!machineSelect || !tbodyMachineEquipment) return;
-    const {maquina,q,todos,filtrados} = getEquiposMaquinaActual();
-    machineOverviewGrid.hidden = Boolean(maquina);
-    machineClear.hidden = !maquina;
-
-    if (!maquina){
-      machineCount.textContent = "Selecciona una máquina";
-      machineStatus.textContent = "Todas las máquinas visibles arriba";
-      machineSearch.disabled = true;
-      machineEmpty.style.display = "block";
-      machineEmpty.textContent = "Selecciona una máquina para ver un resumen de sus equipos.";
-      machineList.hidden = true;
-      tbodyMachineEquipment.innerHTML = "";
-      machineViewAll.hidden = true;
-      return;
-    }
-
-    machineSearch.disabled = false;
-    machineCount.textContent = `${maquina} · ${todos.length} equipo${todos.length === 1 ? "" : "s"}`;
-    machineStatus.textContent = q ? `${filtrados.length} coinciden con el filtro` : "Equipos asignados";
-
-    if (!filtrados.length){
-      machineEmpty.style.display = "block";
-      machineEmpty.textContent = q ? "No hay equipos en esta máquina que coincidan con el filtro." : "No hay equipos asignados actualmente a esta máquina.";
-      machineList.hidden = true;
-      tbodyMachineEquipment.innerHTML = "";
-      machineViewAll.hidden = true;
-      return;
-    }
-
-    machineEmpty.style.display = "none";
-    machineList.hidden = false;
-    tbodyMachineEquipment.innerHTML = filtrados.map(machineRowHtml).join("");
-
-    machineViewAll.hidden = false;
-  }
-
-  function abrirTodosEquiposMaquina(){
-    const {maquina,q,todos,filtrados} = getEquiposMaquinaActual();
-    if (!maquina || !filtrados.length || !machineAllDialog) return;
-    machineDialogTitle.textContent = `${maquina} · ${todos.length} equipos`;
-    machineDialogSub.textContent = q ? `${filtrados.length} equipos coinciden con el filtro actual.` : "Listado completo de equipos actualmente asignados.";
-    machineDialogBody.innerHTML = filtrados.map(machineRowHtml).join("");
-    machineAllDialog.showModal();
-  }
-
-  machineViewAll?.addEventListener("click", abrirTodosEquiposMaquina);
-  machineClear.addEventListener("click", () => {
-    machineSelect.value = "";
-    machineSelect.dispatchEvent(new Event("change"));
-    machineSelect.focus();
-  });
-  machineDialogClose?.addEventListener("click", () => machineAllDialog?.close());
-
 
   // ====== LÓGICA ÚLTIMOS MOVIMIENTOS ======
 
@@ -1475,13 +1237,6 @@ import { CAMPOS_INVENTARIO, controlaPorMT16, estadoVigencia, esEquipoRetirado, t
     renderMovimientos();
   });
 
-  machineSelect?.addEventListener("change", () => {
-    if (machineSearch) machineSearch.value = "";
-    renderMachineOverview();
-    renderEquiposMaquina();
-  });
-
-  machineSearch?.addEventListener("input", renderEquiposMaquina);
 
   // Cargar al inicio + refresco periódico
   cargarDashboard();

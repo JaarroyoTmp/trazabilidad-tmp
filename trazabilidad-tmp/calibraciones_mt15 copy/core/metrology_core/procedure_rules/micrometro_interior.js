@@ -4,7 +4,7 @@ export function buildMicrometroInteriorProcedure(ctx = {}) {
   const max = ctx.rango_max || 25;
   const min = ctx.rango_min || 0;
   const rep = ctx.repeticiones || 5;
-  const puntos = rangePoints(max, [0.2, 0.5, 0.9]).filter((p) => p >= min);
+  const puntos = rangePoints(max - min, [0.2, 0.5, 0.9]).map(offset => min + offset);
 
   return {
     procedimiento: "MT15-CAP-13",
