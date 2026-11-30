@@ -57,18 +57,9 @@
 <script type="module" src="config.mjs"></script>
 
 <script type="module">
-import {isMechanicalComparatorRecord} from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/comparador.js?v=inventario";
+import {rutaMetrologica as classify} from "./ruta_metrologica.mjs";
 const $=s=>document.querySelector(s); const supabase=window.supabase;
-function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")}
-function norm(v=""){return String(v||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/×/g,"X").replace(/,/g,".").replace(/\s+/g," ").trim()}
-function classify(inst={}){
- const t=norm([inst.codigo,inst.descripcion,inst.descripcion_equipo,inst.tipo,inst.tipo_instrumento,inst.familia,inst.rango,inst.modelo].filter(Boolean).join(" "));
- if(isMechanicalComparatorRecord(inst)) return {label:"MT17 · Comparadores / relojes",href:"mt17.html?codigo="+encodeURIComponent(inst.codigo),notes:["Equipo del inventario"],future:false};
- if(t.includes("ROSCA")||t.includes("ROSCADO")||t.includes("ANILLO")||/\bM\s*\d+(?:\.\d+)?\s*(?:X|-)\s*\d+(?:\.\d+)?/.test(t)) return {label:"MT16 · Roscados P/NP",href:"mt16.html?codigo="+encodeURIComponent(inst.codigo||$("#equipmentCode").value||""),notes:["ISO 1502","ISO 965","Banco Trimos","Rodillos normativos"],future:false};
- if(t.includes("TAMPON")||t.includes("TAPÓN")||t.includes("LISO")||t.includes("P/NP")||t.includes("PASA")||t.includes("NO PASA")) return {label:"MT15 · Tampones lisos P/NP",href:"mt15.html?codigo="+encodeURIComponent(inst.codigo||$("#equipmentCode").value||""),notes:["ISO 286","ISO 1938","Patrón dimensional","ILAC-G8"],future:false};
- if(t.includes("PIE DE REY")||t.includes("CALIBRE")) return {label:"Pie de rey",href:"#",notes:["Módulo pendiente"],future:true};
- return {label:"Revisión manual",href:"buscar_instrumento.html?codigo="+encodeURIComponent(inst.codigo||$("#equipmentCode").value||""),notes:["Familia no confirmada","Revisar ficha"],future:false};
-}
+function esc(v){return String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")}
 async function findEquipment(code){
  if(!supabase) throw new Error("Supabase no disponible.");
  const c=String(code||"").trim();
@@ -79,7 +70,7 @@ async function findEquipment(code){
 }
 function render(inst,route,msg=""){
  const box=$("#searchResult"); box.classList.add("show");
- box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><strong>${esc(route.label)}</strong><br><span style="color:#66809a;font-size:13px">${esc(inst.codigo||"-")} · ${esc(inst.descripcion||inst.descripcion_equipo||"-")} · ${esc(inst.rango||"-")}</span><div>${route.notes.map(n=>`<span class="pill">${esc(n)}</span>`).join("")}</div>${msg?`<div style="margin-top:8px;color:#66809a;font-size:12px">${esc(msg)}</div>`:""}</div>${route.future?`<span class="btn">Módulo pendiente</span>`:`<a class="btn primary" href="${esc(route.href)}">Abrir módulo</a>`}</div>`;
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><strong>${esc(route.label)}</strong><br><span style="color:#66809a;font-size:13px">${esc(inst.codigo||"-")} · ${esc(inst.descripcion||inst.descripcion_equipo||"-")} · ${esc(inst.rango||"-")}</span><div>${route.notes.map(n=>`<span class="pill">${esc(n)}</span>`).join("")}</div>${msg?`<div style="margin-top:8px;color:#66809a;font-size:12px">${esc(msg)}</div>`:""}</div>${route.future?`<span class="btn">Sin módulo asignado</span>`:`<a class="btn primary" href="${esc(route.href)}">Abrir módulo</a>`}</div>`;
 }
 async function search(){
  const code=$("#equipmentCode").value.trim(); if(!code){$("#searchResult").classList.add("show");$("#searchResult").innerHTML="<strong>Introduce un código o designación.</strong>";return}
@@ -91,6 +82,8 @@ async function search(){
 $("#btnSearch").addEventListener("click",search); $("#equipmentCode").addEventListener("keydown",e=>{if(e.key==="Enter")search()}); $("#topSearch").addEventListener("keydown",e=>{if(e.key==="Enter"){$("#equipmentCode").value=$("#topSearch").value;search()}});
 $("#btnDemoThread").addEventListener("click",()=>{const i={codigo:"75148",descripcion:"Tampón de Rosca P/NP",rango:"M12 x 1.25 - 6H"};$("#equipmentCode").value=i.codigo;render(i,classify(i),"Demo MT16.")});
 $("#btnDemoPlain").addEventListener("click",()=>{const i={codigo:"40205",descripcion:"Tampón liso P/NP",rango:"Ø 8.5 H8"};$("#equipmentCode").value=i.codigo;render(i,classify(i),"Demo MT15.")});
+const codigoInicial = new URLSearchParams(location.search).get("codigo")?.trim();
+if (codigoInicial) { $("#equipmentCode").value = codigoInicial; void search(); }
 document.querySelectorAll(".disabled").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();$("#searchResult").classList.add("show");$("#searchResult").innerHTML="<strong>Módulo pendiente.</strong><br><span style='color:#66809a;font-size:13px'>Esta familia se añadirá después usando la misma arquitectura.</span>";window.scrollTo({top:0,behavior:"smooth"})}));
 </script>
 </body>
