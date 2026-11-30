@@ -1,16 +1,16 @@
 import { ponerQrEquipo, enlaceEquipo } from "./equipo_qr.mjs";
 import { esEquipoRetirado } from "./vigencia_instrumento.mjs?v=mt17-agenda";
 import { resolveFamilyFromInstrument, TMP_FAMILY_KEYS } from "./calibraciones_mt15%20copy/core/metrology_core/mt16_family_resolver.js";
-import { buildMicrometroExteriorProcedure } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_exterior.js?v=mt18";
-import { buildMicrometroInteriorProcedure } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_interior.js?v=mt18";
+import { buildMT18ExteriorPlan } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_exterior.js?v=manual-mt15";
+import { buildMT18InteriorPlan } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_interior.js?v=manual-mt15";
 
 const $ = id => document.getElementById(id);
 const norm = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 const fmt = new Intl.NumberFormat("es-ES", {maximumFractionDigits:3});
 const family = TMP_FAMILY_KEYS;
 const types = new Map([
-  [family.MICROMETRO_EXTERIOR, {name:"Exteriores", pattern:"Bloques patrón longitudinales adecuados al alcance.", build:buildMicrometroExteriorProcedure}],
-  [family.MICROMETRO_INTERIOR_3_CONTACTOS, {name:"Interiores", pattern:"Anillos patrón para el tipo de contactos y el rango del equipo.", build:buildMicrometroInteriorProcedure}]
+  [family.MICROMETRO_EXTERIOR, {name:"Exteriores", chapter:2, build:buildMT18ExteriorPlan}],
+  [family.MICROMETRO_INTERIOR_3_CONTACTOS, {name:"Interiores", chapter:13, build:buildMT18InteriorPlan}]
 ]);
 
 function parseRange(value) {
@@ -33,6 +33,57 @@ async function getInventory() {
   return inventory;
 }
 
+function showPoints(points) {
+  $("point-table").hidden = !points.length;
+  $("points").replaceChildren(...points.map(([label,nominal,count])=>{
+    const row=document.createElement("tr");
+    for (const value of [label,fmt.format(nominal),count]) row.insertCell().textContent=value;
+    return row;
+  }));
+}
+
+function showInteriorPoints() {
+  const ring = Number($("ring").value);
+  showPoints(ring ? [["Cero en recepción",ring,"5"],["Calibración",ring,"Reutilizar las 5 si no se ajusta el cero. Si se ajusta, repetir 5."]] : []);
+}
+
+function showPlan(equipment, type) {
+  const range = parseRange(equipment.rango);
+  const plan = range && type.build(range);
+  const division = Number(String(equipment.precision ?? "").trim().replace(",",".").replace(/\s*mm$/i,""));
+  const documentedDivision = [0.01,0.005,0.001].includes(division);
+  const interior = type.chapter === 13;
+  const marking = norm(equipment.descripcion);
+  const unsupportedInterior = interior && /\bdigital\b|\b(?:2|dos)\s+(?:contactos|puntos)\b/.test(marking);
+  $("procedure").textContent = `Manual MT-15 · capítulo ${type.chapter} · revisión 04`;
+  $("pattern").textContent = (interior ? "Anillo patrón" : "Calas patrón") + (documentedDivision
+    ? ` · Incertidumbre máxima del patrón: ${division===0.01 ? "0,002" : "0,0005"} mm.`
+    : " · Revisa la división de escala en la ficha.");
+  $("ring-label").hidden = true;
+  $("ring").replaceChildren();
+  showPoints([]);
+  if (!range) {
+    $("plan-status").textContent = "Revisa el alcance en la ficha.";
+    return;
+  }
+  if (!plan || unsupportedInterior || !documentedDivision) {
+    $("plan-status").textContent = "El alcance, tipo o división de escala requiere una pauta específica.";
+    return;
+  }
+  if (interior) {
+    $("plan-status").textContent = "Comprueba que sea analógico de tres contactos. Gira el anillo entre lecturas y aplica la presión con el embrague.";
+    $("ring-label").hidden = false;
+    if (plan.rings.length > 1) $("ring").append(new Option("Selecciona un anillo",""));
+    for (const ring of plan.rings) $("ring").append(new Option(fmt.format(ring),ring));
+    showInteriorPoints();
+  } else {
+    $("plan-status").textContent = "Comprueba el cero en recepción con la cala menor. Si requiere ajuste, registra el ajuste antes de medir las tres calas. Alterna los bordes y el centro de los contactos.";
+    showPoints([["Cero en recepción",plan.zero,"5"],...plan.points.map((point,i)=>[
+      ["Calibración · inferior","Calibración · centro","Calibración · superior"][i],point,"5"
+    ])]);
+  }
+}
+
 function show(equipment) {
   $("equipment").hidden = $("plan").hidden = !equipment;
   if (!equipment) return;
@@ -43,18 +94,7 @@ function show(equipment) {
     `División de escala: ${equipment.precision || "pendiente"}`].filter(Boolean).join(" · ");
   $("file").href=enlaceEquipo(equipment.codigo)+"&vista=ficha";
   ponerQrEquipo($("qr"),equipment.codigo);
-  $("pattern").textContent=type.pattern;
-  const range=parseRange(equipment.rango);
-  const points=range ? type.build(range).funciones[0].puntos : [];
-  $("plan-status").textContent=points.length
-    ? (type.name==="Interiores" ? "Confirma el tipo de contactos antes de elegir los anillos." : "")
-    : "Revisa el alcance en la ficha para poder proponer los puntos.";
-  $("point-table").hidden=!points.length;
-  $("points").replaceChildren(...points.map((point,index)=>{
-    const row=document.createElement("tr");
-    for(const value of [index+1,fmt.format(point.nominal),point.repeticiones]) row.insertCell().textContent=value;
-    return row;
-  }));
+  showPlan(equipment,type);
   const url=new URL(location.href);
   url.searchParams.set("codigo",equipment.codigo);
   history.replaceState(null,"",url);
@@ -84,6 +124,7 @@ async function search() {
   }
 }
 $("search").addEventListener("submit",event=>{event.preventDefault();search();});
+$("ring").addEventListener("change",showInteriorPoints);
 $("choices").addEventListener("change",()=>show(matches[$("choices").value]));
 $("query").value=new URLSearchParams(location.search).get("codigo") || "";
 if ($("query").value) search();

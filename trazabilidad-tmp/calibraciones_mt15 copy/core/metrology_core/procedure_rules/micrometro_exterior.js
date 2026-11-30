@@ -33,3 +33,12 @@ export function buildMicrometroExteriorProcedure(ctx = {}) {
     regla_global: "PEOR_PUNTO"
   };
 }
+
+// MT-15 rev. 04, cap. 2, §3.2 and §3.4. The reception check uses the smallest block.
+export function buildMT18ExteriorPlan({rango_min:min,rango_max:max}) {
+  if (!Number.isInteger(min) || min < 0 || min % 25 !== 0 || max - min !== 25 || max > 250) return null;
+  return {
+    zero: min + 1,
+    points: [min + 1, min + 12.5, min + 24]
+  };
+}

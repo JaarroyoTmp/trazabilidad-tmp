@@ -22,7 +22,7 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px
 <body>
 <main>
   <a href="./calibraciones.html">← Centro de Calibración</a>
-  <header><h1>MT18 · Micrómetros de exteriores e interiores</h1><p class="note">Preparación de pauta. Los puntos son orientativos hasta contrastarlos con el procedimiento aprobado y los patrones disponibles.</p></header>
+  <header><h1>MT18 · Micrómetros de exteriores e interiores</h1><p class="note">Calibración interna · Manual MT-15, revisión 04. La pauta identifica los puntos y tipos de patrón de cada alcance. La emisión del informe requiere los certificados y criterios de aceptación aplicables.</p></header>
   <section class="panel">
     <h2>Buscar equipo</h2>
     <form id="search"><label for="query">Código, descripción o fabricante<input id="query" autocomplete="off" required></label><button>Buscar</button></form>
@@ -33,12 +33,14 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 10px
     <div class="identity"><div><h2 id="equipment-title"></h2><p id="equipment-info"></p><a id="file">Ver ficha del equipo</a></div><equipo-qr id="qr"></equipo-qr></div>
   </section>
   <section class="panel" id="plan" aria-labelledby="plan-title" hidden>
-    <h2 id="plan-title">Propuesta de puntos</h2>
+    <h2 id="plan-title">Pauta de calibración</h2>
+    <p id="procedure"></p>
     <p id="pattern"></p>
+    <label id="ring-label" for="ring" hidden>Anillo patrón (mm)<select id="ring"></select></label>
     <p id="plan-status" role="status"></p>
-    <table id="point-table" hidden><thead><tr><th scope="col">Punto</th><th scope="col">Nominal (mm)</th><th scope="col">Lecturas propuestas</th></tr></thead><tbody id="points"></tbody></table>
+    <table id="point-table" hidden><thead><tr><th scope="col">Punto</th><th scope="col">Nominal (mm)</th><th scope="col">Lecturas</th></tr></thead><tbody id="points"></tbody></table>
   </section>
 </main>
-<script type="module" src="./mt18.mjs"></script>
+<script type="module" src="./mt18.mjs?v=manual-mt15"></script>
 </body>
 </html>

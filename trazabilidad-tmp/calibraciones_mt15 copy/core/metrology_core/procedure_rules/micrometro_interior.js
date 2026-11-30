@@ -28,3 +28,15 @@ export function buildMicrometroInteriorProcedure(ctx = {}) {
     regla_global: "PEOR_PUNTO"
   };
 }
+
+// MT-15 rev. 04, cap. 13, §3.2. Each range uses one of the listed rings.
+const MT18_RING_OPTIONS = new Map([
+  ["6-8",[8]], ["8-10",[8,10]], ["10-12",[10,11]], ["11-14",[11]],
+  ["14-17",[16,17]], ["17-20",[17]], ["20-25",[25]], ["25-30",[25]],
+  ["30-35",[35]], ["35-40",[35,40]], ["40-50",[40,50]], ["50-63",[50]]
+]);
+
+export function buildMT18InteriorPlan({rango_min:min,rango_max:max}) {
+  const rings = MT18_RING_OPTIONS.get(`${min}-${max}`);
+  return rings ? {rings:[...rings]} : null;
+}
