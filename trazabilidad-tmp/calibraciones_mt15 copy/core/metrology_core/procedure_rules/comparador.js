@@ -140,11 +140,18 @@ const CALIBRATOR_CENTESIMAL = {
   points: [0.05, 0.1, 1], divisionMm: 0.01, limitMm: 0.020, maxExpandedMm: 0.020,
   document: 'MT-15 caps. 1 y 5 rev. 04 · pauta centesimal Calibrator 2026/00153'
 };
+const CALIBRATOR_MILESIMAL = {
+  points: [0.005, 0.05, 0.5], divisionMm: 0.001, limitMm: 0.002, maxExpandedMm: 0.003,
+  document: 'MT-15 caps. 1 y 5 rev. 04 · pauta milesimal Calibrator 2009/00193'
+};
 const CALIBRATOR_PROFILES = new Map([
   ['1A8881', CALIBRATOR_CENTESIMAL],
   ['RC005', {...CALIBRATOR_CENTESIMAL, document: CALIBRATOR_CENTESIMAL.document + ' · aplicada a RC005 por indicación de TMP'}],
-  ['JZF962', {points:[0.005,0.05,0.5], divisionMm:0.001, limitMm:0.002, maxExpandedMm:0.003,
-    document:'MT-15 caps. 1 y 5 rev. 04 · pauta Calibrator 2009/00193 · equipo JZF962'}]
+  ['JZF962', {...CALIBRATOR_MILESIMAL, document: 'MT-15 caps. 1 y 5 rev. 04 · pauta Calibrator 2009/00193 · equipo JZF962'}]
+]);
+const CALIBRATOR_GROUPS = new Map([
+  [0.01, CALIBRATOR_CENTESIMAL],
+  [0.001, CALIBRATOR_MILESIMAL]
 ]);
 
 export const CALIBRATOR_COUNT = 5;
@@ -152,9 +159,9 @@ export const CALIBRATOR_COUNT = 5;
 export function comparadorCalibratorProfile(equipment, plan) {
   const registered = CALIBRATOR_PROFILES.get(String(equipment.codigo).trim().toUpperCase());
   if (registered?.divisionMm === plan.scaleDivisionMm && registered.points.at(-1) <= plan.max) return registered;
-  const points = CALIBRATOR_CENTESIMAL.points;
-  if (points.at(-1) > plan.max) return null;
-  return {points, divisionMm:plan.scaleDivisionMm, limitMm:null, maxExpandedMm:null, document:null};
+  const group = CALIBRATOR_GROUPS.get(plan.scaleDivisionMm);
+  if (!group || group.points.at(-1) > plan.max) return null;
+  return {...group, confirmApplicability: true};
 }
 
 export function evaluateComparadorCalibrator({profile, readings, certificate = trimos1288GeneralU}) {

@@ -21,6 +21,7 @@ select{display:block;margin-top:6px;max-width:100%}
 #equipment-results{width:100%;margin-bottom:12px}.equipment-summary{background:#f0f6ff;border-radius:8px;padding:10px}
 .notice{padding:12px;background:#fff8eb;border:1px solid #fed7aa;border-radius:10px;color:#854004}
 .check{display:flex;align-items:baseline;gap:8px;margin:9px 0}
+.check[hidden]{display:none}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media(min-width:851px){#calibrator-tables{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ambient{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:16px 0}
@@ -108,6 +109,10 @@ fieldset{padding:0;border:0;margin:0;min-width:0}
       <label>Operario<input id="operator" type="text" maxlength="120"></label>
     </div>
     <p id="criterion-summary"></p>
+    <label id="group-confirmation" class="check" hidden>
+      <input id="group-applicable" type="checkbox" aria-describedby="criterion-summary">
+      He comprobado que esta pauta y sus límites aplican al reloj.
+    </label>
     <p id="calculation-summary" aria-live="polite"></p>
     <details id="calibrator-calculation" hidden>
       <summary>Ver cálculos por punto</summary>
@@ -146,7 +151,7 @@ import "./config.mjs";
 import { mt16Access } from "./mt16_cloud.js";
 import { downloadMT17, loadCloudMT17, mt17ReportNumber, publishMT17 } from "./mt17_reports.js?v=referencias";
 import "./mt16_cloud_access.js?v=informes";
-import { COMPARADOR_DI010_REPEAT_COUNT as repeatCount, comparadorDI010Pair, comparadorDI010Plan, comparadorDI010Repeatability, evaluateComparadorDI010, isMechanicalComparatorRecord, CALIBRATOR_COUNT, comparadorCalibratorProfile, evaluateComparadorCalibrator, resolveComparadorBudget, resolveComparadorCriterion } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/comparador.js?v=pauta-comun";
+import { COMPARADOR_DI010_REPEAT_COUNT as repeatCount, comparadorDI010Pair, comparadorDI010Plan, comparadorDI010Repeatability, evaluateComparadorDI010, isMechanicalComparatorRecord, CALIBRATOR_COUNT, comparadorCalibratorProfile, evaluateComparadorCalibrator, resolveComparadorBudget, resolveComparadorCriterion } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/comparador.js?v=pautas-por-escala";
 
 const $ = id => document.getElementById(id);
 const format = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 6 });
@@ -159,7 +164,9 @@ function parse(field) {
 const drafts = new Map();
 function draftKey() {
  const version = calibratorProfile ? "calibrator-1" : "2";
- return `tmp:mt17:borrador:${version}:${activeEquipment.id}:${plan.max}:${plan.scaleDivisionMm}`;
+ // New milesimal group points differ from the earlier generic worksheet.
+ const groupSuffix = calibratorProfile?.confirmApplicability && plan.scaleDivisionMm === 0.001 ? ":milesimal" : "";
+ return `tmp:mt17:borrador:${version}:${activeEquipment.id}:${plan.max}:${plan.scaleDivisionMm}${groupSuffix}`;
 }
 function storeDraft() {
  const key = draftKey();
@@ -319,16 +326,16 @@ function updateCalibrator() {
  const ambient = temperatures.every(Number.isFinite) && humidities.every(h => h >= 0 && h <= 100);
  const reasons = [];
  if (!evaluation) reasons.push("15 lecturas del reloj.");
- if (!calibratorProfile.document) reasons.push("Criterio de aceptación documentado del equipo.");
+ const needsConfirmation = calibratorProfile.confirmApplicability && !$("group-applicable").checked;
+ if (needsConfirmation) reasons.push("Confirma que la pauta y los límites indicados aplican al reloj.");
  if (!$("setup").checked || !$("zero").checked) reasons.push("Comprobación del montaje y la puesta a cero.");
  if (!ambient) reasons.push("Temperatura y humedad al inicio y al cierre.");
  if (!dateValid(date) || !operator) reasons.push("Fecha de calibración y operario.");
  else if (!bankValid) reasons.push("Certificado del patrón que cubra la fecha indicada.");
  const result = reasons.length ? null : evaluation.resultado;
  $("progress").textContent = `${count}/${calibratorProfile.points.length * CALIBRATOR_COUNT} lecturas registradas.`;
- $("criterion-summary").textContent = calibratorProfile.document
-  ? `${calibratorProfile.document} · Corrección ±${display(calibratorProfile.limitMm)} mm · U máxima ${display(calibratorProfile.maxExpandedMm)} mm.`
-  : "Criterio de aceptación pendiente para este equipo.";
+ const group = calibratorProfile.divisionMm === 0.01 ? "Centesimal" : "Milesimal";
+ $("criterion-summary").textContent = `Pauta ${group.toLowerCase()} · Corrección ±${display(calibratorProfile.limitMm)} mm · U máxima ${display(calibratorProfile.maxExpandedMm)} mm · ${calibratorProfile.document}.`;
  $("calculation-summary").textContent = evaluation
   ? `Mayor |corrección|: ${display(evaluation.maxCorrectionMm)} mm · Mayor U: ${display(evaluation.maxExpandedMm)} mm · k = ${display(evaluation.k)}` : "";
  $("calibrator-calculation").hidden = !evaluation;
@@ -339,10 +346,14 @@ function updateCalibrator() {
   cells.forEach(value => { row.insertCell().textContent = value; });
   return row;
  }));
- showDecision(result, reasons, "Decisión pendiente.");
+ showDecision(result, reasons, evaluation && needsConfirmation
+  ? "Confirma que la pauta y sus límites aplican al reloj." : "Decisión pendiente.");
+ const criterion = calibratorProfile.confirmApplicability
+  ? {...calibratorProfile, document: calibratorProfile.document + " · aplicación al equipo confirmada por el operario"}
+  : calibratorProfile;
  prepared = result && activeEquipment.id ? measurementRecord({
   fecha:date, resultado:result, operario:operator, temperatures, humidities,
-  data:{version:4, metodo:"MT17 · Calibrator · MT-15 rev. 04", criterio:calibratorProfile,
+  data:{version:4, metodo:"MT17 · Calibrator · MT-15 rev. 04", criterio:criterion,
     evaluacion:evaluation, lecturas:readings}
  }) : null;
  showSave(result);
@@ -441,9 +452,8 @@ async function saveCalibration() {
 function showEquipmentMethod(equipment) {
  const status = $("equipment-method");
  if (calibratorProfile) {
-  status.className = calibratorProfile.document ? "equipment-summary" : "notice";
-  status.textContent = `Pauta Calibrator · ${CALIBRATOR_COUNT} lecturas por punto · ${calibratorProfile.points.map(display).join(" / ")} mm.` +
-   (calibratorProfile.document ? "" : " Falta el criterio de aceptación del equipo. Las lecturas se conservan como borrador en este navegador hasta poder emitir el dictamen.");
+  status.className = "equipment-summary";
+  status.textContent = `Pauta Calibrator · ${CALIBRATOR_COUNT} lecturas por punto · ${calibratorProfile.points.map(display).join(" / ")} mm.`;
   return;
  }
  const pending = [
@@ -464,18 +474,18 @@ function selectEquipment(equipment) {
  }
  const nextProfile = recoveringDI010 ? null : comparadorCalibratorProfile(equipment, nextPlan);
  if (!recoveringDI010 && !nextProfile) {
-  $("equipment-status").textContent = "El último punto de la pauta común queda fuera del rango de este equipo. Hace falta una pauta para su rango.";
+  $("equipment-status").textContent = "El alcance del reloj no cubre los puntos de la pauta de su escala. Hace falta una pauta para ese alcance.";
   return;
  }
  waitingForAccess = false;
  sourceRecord = undefined;
  $("reports").href = "certificados.html";
- $("save-status").textContent = nextProfile && !nextProfile.document
-  ? "Borrador en este navegador. El guardado en Supabase requiere un criterio de aceptación documentado."
-  : "El registro se conserva en Supabase al guardar.";
+ $("save-status").textContent = "El registro se conserva en Supabase al guardar.";
  activeEquipment = equipment;
  plan = nextPlan;
  calibratorProfile = nextProfile;
+ $("group-confirmation").hidden = !calibratorProfile?.confirmApplicability;
+ $("group-applicable").checked = false;
  showEquipmentMethod(equipment);
  const url = new URL(location.href);
  url.searchParams.set("codigo", equipment.codigo);
@@ -516,7 +526,7 @@ function selectEquipment(equipment) {
   ];
  }
  const existing = readDraft();
- fields = [...$("worksheet").querySelectorAll("input")];
+ fields = [...$("worksheet").querySelectorAll("input:not(#group-applicable)")];
  fields.forEach((field, index) => {
   if (field.type === "checkbox") field.checked = existing?.[index] ?? false;
   else field.value = existing?.[index] ?? field.defaultValue;
