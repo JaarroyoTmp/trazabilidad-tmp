@@ -1,5 +1,6 @@
 import './config.mjs';
 import {paramioReportLogo} from './report_logo.js';
+import {tmpLabAddress, reportSignoffFields, reportSignoffStyles} from './report_signoff.js';
 
 const table = () => window.supabase.from('calibraciones_mt17');
 
@@ -75,8 +76,6 @@ h1{margin:2px 0;font-size:18pt;line-height:1.15;color:#173653}
 .document-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;margin:3mm 0}
 .document-fields p{margin:2px 0}
 .document-fields b,.authorization b{color:#173653}
-.authorization{break-inside:avoid}
-.authorization p{margin:3px 0}
 h2,h3{break-after:avoid;color:#173653;line-height:1.2}
 h2{font-size:12pt;border-bottom:1px solid #c4d4e2;padding-bottom:3px;margin:15px 0 6px}
 h3{font-size:10pt;margin:12px 0 5px}
@@ -94,6 +93,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;bo
   h2{margin:9px 0 4px}h3{margin:7px 0 4px}p{margin:3px 0 5px}
   th,td{padding:3px}footer{margin-top:9px}
 }
+${reportSignoffStyles}
 </style>
 </head>
 <body>
@@ -106,20 +106,16 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;bo
 <div class="document-fields">
   <p><b>${isTrial ? 'Fecha del ensayo' : 'Fecha de calibración'}</b> · ${escape(date)}</p>
   <p><b>Realizado por</b> · ${escape(record.datos.operario || 'Sin identificar')}</p>
-  <p><b>Laboratorio</b> · Talleres Mecánicos Paramio</p>
-  <p><b>Dirección del laboratorio</b> ____________________</p>
-  <p><b>Lugar de realización</b> ________________________</p>
-  <p><b>Solicitante interno / contacto</b> __________________</p>
+  <p><b>Laboratorio interno TMP</b> · ${tmpLabAddress}</p>
 </div>
 <div class="result">
   <div><span>Equipo ${escape(record.equipo_snapshot.codigo)} · Resultado</span>${scope ? `<p class="result-scope">${escape(scope)}</p>` : ''}</div>
   <strong class="${decisionClass}">${escape(result)}</strong>
 </div>
 ${content}
-<section class="authorization">
+<section class="document-signoff">
   <h2>Autorización del documento</h2>
-  <p><b>Autorizado por</b> ________________________ &nbsp; <b>Fecha de emisión</b> ______________</p>
-  <p><b>Firma / referencia de autorización</b> ____________________________</p>
+  ${reportSignoffFields}
 </section>
 <footer><span>Talleres Mecánicos Paramio · Control metrológico interno</span><span>Fin del documento · ${escape(reportNumber)}</span></footer>
 </article>

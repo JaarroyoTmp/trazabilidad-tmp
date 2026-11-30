@@ -1,5 +1,5 @@
-import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=control-documental';
-import {loadCloudMT16, mt16Access} from './mt16_cloud.js';
+import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=autorizacion';
+import {loadCloudMT16, mt16Access} from './mt16_cloud.js?v=autorizacion';
 
 const el = id => document.getElementById(id);
 const fields = ['search','type','result','year'];
