@@ -59,8 +59,23 @@ button:disabled{opacity:.55;cursor:default}
     <label class="check"><input id="setup" type="checkbox" data-draft>Identificación, limpieza, contactos, embrague y freno comprobados.</label>
     <label class="check" id="contacts-label" hidden><input id="contacts" type="checkbox" data-draft>Micrómetro de interiores analógico de tres contactos.</label>
     <h3>Patrones utilizados</h3>
-    <p>Indica los datos certificados de cada patrón. Para una combinación de calas, registra los valores documentados de la composición.</p>
-    <div id="patterns"></div>
+    <div class="grid">
+      <label id="pattern-choice-label">Patrón del catálogo<select id="pattern-choice" data-draft></select></label>
+      <div>
+        <a href="./App_Patrones_TMP.html" target="_blank" rel="noopener">Gestionar patrones</a>
+        <button id="refresh-patterns" type="button">Actualizar lista</button>
+      </div>
+    </div>
+    <p id="catalog-status" role="status"></p>
+    <fieldset id="bank-method" hidden>
+      <legend>Medición directa con banco</legend>
+      <div class="grid">
+        <label>Método aprobado y revisión<input id="bank-document" data-draft></label>
+        <label>U máxima aprobada del banco (mm)<input id="bank-u-max" inputmode="decimal" data-draft></label>
+      </div>
+    </fieldset>
+    <div id="catalog-summary"></div>
+    <div id="patterns" hidden></div>
     <fieldset>
       <legend>Criterios de aceptación aprobados</legend>
       <label>Documento y revisión<input id="criterion" data-draft></label>
@@ -84,6 +99,6 @@ button:disabled{opacity:.55;cursor:default}
     <p>Registro local. La emisión y publicación oficial en Informes quedan pendientes.</p>
   </section>
 </main>
-<script type="module" src="./mt18.mjs?v=registro-calibracion"></script>
+<script type="module" src="./mt18.mjs?v=patrones-catalogo"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import {loadMT18Patterns,matchesMT18Pattern,mt18PatternValues,mt18PatternIssue} from "./mt18_patrones.mjs";
 import { calculateMicrometerPoint, micrometerAccepted, MT18_REPETITIONS } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_calculo.js";
 import { ponerQrEquipo, enlaceEquipo } from "./equipo_qr.mjs";
 import { esEquipoRetirado } from "./vigencia_instrumento.mjs?v=mt17-agenda";
@@ -25,6 +26,8 @@ let inventory;
 let matches = [];
 let worksheet;
 let context;
+let catalog;
+let catalogRequest;
 const precision = new Intl.NumberFormat("es-ES",{maximumFractionDigits:8});
 const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",dateStyle:"short"}).format(new Date());
 $("date").max = today;
@@ -43,6 +46,8 @@ function remember() {
 function restore() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(draftKey())) || {}; } catch {}
+  $("date").value=saved.date ?? today;
+  renderPatternChoices(saved["pattern-choice"] ?? (saved["pattern-0-cert"] ? "manual" : ""));
   for (const field of $("worksheet").querySelectorAll("[data-draft]")) {
     if (field.type==="checkbox") field.checked = Boolean(saved[field.id]);
     else field.value = saved[field.id] ?? (field.id==="date" ? today : "");
@@ -100,6 +105,66 @@ function openWorksheet(points) {
   $("contacts-label").hidden = !worksheet.interior;
   restore();
   updateWorksheet();
+  if (!catalog) refreshPatterns();
+}
+
+function renderPatternChoices(previous=$("pattern-choice").value) {
+  const select=$("pattern-choice");
+  const candidates=(catalog || []).filter(p=>matchesMT18Pattern(p,worksheet.interior));
+  $("pattern-choice-label").firstChild.textContent=worksheet.interior ? "Anillo patrón del catálogo" : "Banco patrón del catálogo";
+  select.replaceChildren(new Option("Selecciona un patrón",""));
+  for (const pattern of candidates) {
+    const issue=mt18PatternIssue(pattern,worksheet.nominals,worksheet.interior,$("date").value);
+    const option=new Option([pattern.codigo,pattern.descripcion,issue].filter(Boolean).join(" · "),pattern.patron_id);
+    option.disabled=Boolean(issue);
+    select.append(option);
+  }
+  select.append(new Option(worksheet.interior ? "Introducir un certificado manualmente" : "Usar calas y registrar sus certificados","manual"));
+  if (previous && ![...select.options].some(o=>o.value===previous)) {
+    const unavailable=new Option("Patrón del borrador · pendiente de recuperar",previous);
+    unavailable.disabled=true;
+    select.append(unavailable);
+  }
+  select.value=previous;
+  if (select.selectedIndex===-1) select.value="";
+}
+async function refreshPatterns() {
+  if (catalogRequest) return;
+  const status=$("catalog-status");
+  status.textContent="Consultando Patrones…";
+  $("refresh-patterns").disabled=true;
+  catalogRequest=loadMT18Patterns(window.supabase);
+  try {
+    catalog=await catalogRequest;
+    status.textContent="";
+  } catch {
+    catalog=undefined;
+    status.textContent="No se pudo consultar Patrones. Pulsa Actualizar lista para reintentar.";
+  } finally {
+    catalogRequest=null;
+    $("refresh-patterns").disabled=false;
+    if (worksheet) {
+      renderPatternChoices();
+      updateWorksheet();
+    }
+  }
+}
+
+function showPatternSummary(pattern,values) {
+  const host=$("catalog-summary");
+  host.replaceChildren();
+  if (!pattern) return;
+  const summary=document.createElement("p");
+  summary.textContent=[pattern.codigo,pattern.numero_certificado,pattern.fecha_vencimiento && "Válido hasta "+pattern.fecha_vencimiento].filter(Boolean).join(" · ");
+  host.append(summary);
+  const list=document.createElement("ul");
+  for (const [index,value] of values.entries()) {
+    if (!value) continue;
+    const item=document.createElement("li");
+    item.textContent=`${fmt.format(worksheet.nominals[index])} mm · Corrección ${precision.format(value.correction)} mm · U ${precision.format(value.uncertainty)} mm · k ${precision.format(value.coverage)}`;
+    list.append(item);
+  }
+  host.append(list);
 }
 
 function readPattern(index,date) {
@@ -138,13 +203,30 @@ function updateWorksheet() {
   const zeroLimits=readLimits("zero"), calLimits=readLimits("cal");
   if (!zeroLimits || !calLimits || !$("criterion").value.trim()) reasons.push("Documento y límites aprobados de cero y calibración.");
 
-  const patterns=worksheet.nominals.map((_,index)=>readPattern(index,date));
-  if (patterns.includes(null)) reasons.push("Patrón identificado, certificado vigente en la fecha de calibración y datos de corrección, U y k válidos.");
+  const selected=$("pattern-choice").value;
+  const manual=selected==="manual";
+  const bank=!worksheet.interior && Boolean(selected) && !manual;
+  $("patterns").hidden=!manual;
+  $("bank-method").hidden=!bank;
+  const found=(catalog || []).find(p=>p.patron_id===selected && matchesMT18Pattern(p,worksheet.interior));
+  const issue=found && mt18PatternIssue(found,worksheet.nominals,worksheet.interior,date);
+  const values=worksheet.nominals.map((nominal,index)=>manual ? readPattern(index,date)
+    : found && !issue ? mt18PatternValues(found,nominal,worksheet.interior) : null);
+  showPatternSummary(found,values);
+  if (!selected) reasons.push("Seleccionar un patrón del catálogo.");
+  else if (values.includes(null)) reasons.push(issue || "Completar los datos del patrón y comprobar la vigencia del certificado.");
+  if (bank) {
+    const max=number($("bank-u-max").value);
+    if (!$("bank-document").value.trim() || !(Number.isFinite(max) && max>0)) reasons.push("Indicar el método aprobado para el banco y su incertidumbre máxima admitida.");
+    else if (values.some(value=>value && value.uncertainty>max)) reasons.push("La incertidumbre del banco supera el máximo aprobado en algún punto.");
+  } else if (!manual && values.some(value=>value && value.uncertainty>(worksheet.division===0.01 ? 0.002 : 0.0005))) {
+    reasons.push("La incertidumbre del anillo supera el límite del procedimiento.");
+  }
   const resolution=indication==="analog" ? worksheet.division/2 : indication==="digital" ? worksheet.division : NaN;
   const series=worksheet.points.map((_,index)=>Array.from({length:MT18_REPETITIONS},(_,n)=>number($(`r-${index}-${n}`).value)));
   if (series.some((readings,index)=>!(reused && index===1) && readings.some(v=>!Number.isFinite(v)))) reasons.push("Completar las cinco lecturas de cada serie.");
   const evaluations=worksheet.points.map(([,nominal],index)=>{
-    const pattern=patterns[worksheet.nominals.indexOf(nominal)];
+    const pattern=values[worksheet.nominals.indexOf(nominal)];
     const readings=series[reused && index===1 ? 0 : index];
     const result=pattern && calculateMicrometerPoint({nominal,readings,resolution,pattern});
     $("c-"+index).textContent=result ? precision.format(result.correction) : "—";
@@ -210,9 +292,9 @@ function showPlan(equipment, type) {
   const marking = norm(equipment.descripcion);
   const unsupportedInterior = interior && /\bdigital\b|\b(?:2|dos)\s+(?:contactos|puntos)\b/.test(marking);
   $("procedure").textContent = `Manual MT-15 · capítulo ${type.chapter} · revisión 04`;
-  $("pattern").textContent = (interior ? "Anillo patrón" : "Calas patrón") + (documentedDivision
+  $("pattern").textContent = (interior ? "Anillo patrón" : "Banco patrón en medición directa. Calas como alternativa del manual") + (documentedDivision && interior
     ? ` · Incertidumbre máxima del patrón: ${division===0.01 ? "0,002" : "0,0005"} mm.`
-    : " · Revisa la división de escala en la ficha.");
+    : documentedDivision ? "." : " · Revisa la división de escala en la ficha.");
   $("ring-label").hidden = true;
   $("ring").replaceChildren();
   showPoints([]);
@@ -233,7 +315,7 @@ function showPlan(equipment, type) {
     for (const ring of plan.rings) $("ring").append(new Option(fmt.format(ring),ring));
     showInteriorPoints();
   } else {
-    $("plan-status").textContent = "Comprueba el cero en recepción con la cala menor. Si requiere ajuste, registra el ajuste antes de medir las tres calas. Alterna los bordes y el centro de los contactos.";
+    $("plan-status").textContent = "Comprueba el cero en recepción en el punto inferior. Si requiere ajuste, regístralo antes de medir los tres puntos de calibración.";
     const points=[["Cero en recepción",plan.zero,"5"],...plan.points.map((point,i)=>[
       ["Calibración · inferior","Calibración · centro","Calibración · superior"][i],point,"5"
     ])];
@@ -282,7 +364,13 @@ async function search() {
   }
 }
 $("search").addEventListener("submit",event=>{event.preventDefault();search();});
-$("worksheet").addEventListener("input",()=>{remember();updateWorksheet();});
+$("worksheet").addEventListener("input",event=>{
+  if (!worksheet) return;
+  if (event.target.id==="date") renderPatternChoices();
+  remember();
+  updateWorksheet();
+});
+$("refresh-patterns").addEventListener("click",refreshPatterns);
 $("print").addEventListener("click",()=>window.print());
 $("ring").addEventListener("change",showInteriorPoints);
 $("choices").addEventListener("change",()=>show(matches[$("choices").value]));
