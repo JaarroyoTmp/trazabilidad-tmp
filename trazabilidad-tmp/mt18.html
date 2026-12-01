@@ -24,7 +24,7 @@ legend{padding:0 6px;font-weight:750}
 #series input{min-width:72px;padding:6px}
 #decision[data-result="APTO"]{color:#146031}#decision[data-result="NO APTO"]{color:#a71925}
 button:disabled{opacity:.55;cursor:default}
-@media print{body,:root{background:#fff;color:#000}main{width:auto;margin:0}body a,button,#search-panel{display:none!important}header{margin-top:0}.panel{padding:8px;break-inside:auto}fieldset,tr{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}input,select{border:0;padding:0}#series input{min-width:0;padding:0}}
+@media print{body,:root{background:#fff;color:#000}main{width:auto;margin:0}body a,button,#search-panel,#mt16-cloud-access{display:none!important}header{margin-top:0}.panel{padding:8px;break-inside:auto}fieldset,tr{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}input,select{border:0;padding:0}#series input{min-width:0;padding:0}}
 </style>
 <script type="module" src="./config.mjs"></script>
 </head>
@@ -53,7 +53,7 @@ button:disabled{opacity:.55;cursor:default}
     <h2 id="worksheet-title">Registro de calibración</h2>
     <div class="grid">
       <label>Fecha de calibración<input id="date" type="date" data-draft></label>
-      <label>Operario<input id="operator" autocomplete="off" data-draft></label>
+      <label>Operario<input id="operator" maxlength="120" autocomplete="off" data-draft></label>
     </div>
     <label class="check"><input id="setup" type="checkbox" data-draft>Identificación, limpieza, contactos, embrague y freno comprobados.</label>
     <label class="check" id="contacts-label" hidden><input id="contacts" type="checkbox" data-draft>Micrómetro de interiores analógico de tres contactos.</label>
@@ -68,6 +68,7 @@ button:disabled{opacity:.55;cursor:default}
     <p id="catalog-status" role="status"></p>
     <div id="catalog-summary"></div>
     <p id="technical-summary" role="status"></p>
+    <button id="review-technical" type="button" class="secondary" hidden>Revisar datos pendientes</button>
     <details id="technical-settings">
       <summary>Configuración metrológica</summary>
       <p>Guarda aquí la pauta aprobada para reutilizarla en este equipo y método desde este navegador.</p>
@@ -103,9 +104,13 @@ button:disabled{opacity:.55;cursor:default}
     <p id="decision" role="status"></p>
     <ul id="issues" hidden></ul>
     <button id="print" type="button">Imprimir registro / PDF</button>
-    <p>Registro local. La emisión y publicación oficial en Informes quedan pendientes.</p>
+    <button id="save-mt18" type="button" disabled>Guardar calibración en Supabase</button>
+    <a id="open-report" hidden>Ver informe de calibración</a>
+    <p id="publication-status" role="status"></p>
+    <section id="mt16-cloud-access" data-on-save hidden></section>
   </section>
 </main>
-<script type="module" src="./mt18.mjs?v=operativa"></script>
+<script type="module" src="./mt18.mjs?v=guardar-mt18"></script>
+<script type="module" src="./mt16_cloud_access.js"></script>
 </body>
 </html>

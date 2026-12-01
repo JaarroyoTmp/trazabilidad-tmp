@@ -44,8 +44,8 @@ const format = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 9});
 const mm = value => Number.isFinite(value) ? format.format(value) : '—';
 const status = accepted => accepted ? 'APTO' : 'NO APTO';
 
-function reportDocument(record, title, content, scope = '') {
-  const reportNumber = mt17ReportNumber(record);
+export function reportDocument(record, title, content, scope = '', module = 'MT17', number = mt17ReportNumber(record)) {
+  const reportNumber = number;
   const date = record.fecha.split('-').reverse().join('/');
   const result = record.resultado;
   const isTrial = result === 'PENDIENTE';
@@ -101,7 +101,7 @@ ${reportSignoffStyles}
 <article class="sheet">
 <header class="report-header">
   <div class="brand"><img alt="Talleres Mecánicos Paramio" width="136" height="41" src="${paramioReportLogo}"></div>
-  <div class="report-title"><span>CONTROL METROLÓGICO · MT17</span><h1>${escape(title)}</h1><p>${escape(reportNumber)}</p></div>
+  <div class="report-title"><span>CONTROL METROLÓGICO · ${escape(module)}</span><h1>${escape(title)}</h1><p>${escape(reportNumber)}</p></div>
 </header>
 <div class="document-fields">
   <p><b>${isTrial ? 'Fecha del ensayo' : 'Fecha de calibración'}</b> · ${escape(date)}</p>
@@ -123,7 +123,7 @@ ${content}
 </html>`;
 }
 
-function reportTable(title, headers, rows) {
+export function reportTable(title, headers, rows) {
   return `<h3>${title}</h3><div class="table-wrap"><table><thead><tr>${headers.map(h => `<th scope="col">${escape(h)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(row => `<tr>${row.map(value => `<td>${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }

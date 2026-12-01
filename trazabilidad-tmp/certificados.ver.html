@@ -1197,6 +1197,14 @@ import { ponerQrEquipo } from "./equipo_qr.mjs";
       return;
     }
 
+    if (cert.version_motor === "MT18") {
+      const {buildMT18Report} = await import("./mt18_reports.js");
+      document.open();
+      document.write(buildMT18Report(cert));
+      document.close();
+      return;
+    }
+
     if (cert.version_motor === "MT15" && cert.datos?.pauta?.procedimiento === "MT15-CAP-08") {
       const {buildCertificateHTML} = await import("./calibraciones_mt15%20copy/core/metrology_core/report_engine.js");
       document.open();

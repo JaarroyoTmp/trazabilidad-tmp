@@ -1,3 +1,4 @@
+import {mt16Access} from "./mt16_cloud.js";
 import {loadMT18Patterns,matchesMT18Pattern,mt18PatternValues,mt18PatternIssue} from "./mt18_patrones.mjs";
 import { calculateMicrometerPoint, micrometerAccepted, MT18_REPETITIONS } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_calculo.js";
 import { ponerQrEquipo, enlaceEquipo } from "./equipo_qr.mjs";
@@ -29,6 +30,10 @@ let context;
 let catalog;
 let catalogRequest;
 let currentMethod;
+let publication;
+let saving=false;
+let attempt;
+let finished;
 const settingFields=["indication","criterion","zero-c","zero-u","cal-c","cal-u","bank-document","bank-u-max"];
 const precision = new Intl.NumberFormat("es-ES",{maximumFractionDigits:8});
 const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",dateStyle:"short"}).format(new Date());
@@ -159,6 +164,9 @@ function readingRow([label,nominal],index) {
 function openWorksheet(points) {
   worksheet = points.length ? {...context,points,nominals:[...new Set(points.map(p=>p[1]))]} : null;
   $("worksheet").hidden = !worksheet;
+  if (!worksheet) publication=null;
+  $("publication-status").textContent="";
+  $("open-report").hidden=true;
   if (!worksheet) return;
   $("patterns").replaceChildren(...worksheet.nominals.map(patternFields));
   $("series").replaceChildren(...points.map(readingRow));
@@ -256,7 +264,7 @@ function readLimits(phase) {
     ? {correction,uncertainty} : null;
 }
 function updateWorksheet() {
-  if (!worksheet) return;
+  if (!worksheet) {publication=null;return;}
   const reasons=[];
   const date=$("date").value;
   const indication=$("indication").value;
@@ -276,6 +284,7 @@ function updateWorksheet() {
   const savedSettings=readSettings(currentMethod);
   const configured=Boolean(savedSettings) && settingFields.every(id=>savedSettings[id]===$(id).value);
   $("technical-summary").textContent=configured ? "Criterio aplicado · "+$("criterion").value : "Configuración metrológica pendiente de guardar.";
+  $("review-technical").hidden=configured;
   if (!configured || !zeroLimits || !calLimits || !$("criterion").value.trim()) reasons.push("Calidad debe dejar guardada la configuración de este equipo y método.");
 
   const selected=$("pattern-choice").value;
@@ -320,6 +329,23 @@ function updateWorksheet() {
     const calOk=evaluations.slice(1).every(point=>micrometerAccepted(point,calLimits));
     result=zeroOk && calOk ? "APTO" : "NO APTO";
   }
+  publication=result && found ? {
+    instrumento_id:worksheet.equipment.id, fecha:date, operario:$("operator").value.trim(),
+    tipo:worksheet.interior ? "interior" : "exterior", indicacion:indication, ajustado:adjusted,
+    ajuste:adjusted==="yes" ? $("adjustment").value.trim() : null,
+    comprobado:$("setup").checked, tres_contactos:worksheet.interior && $("contacts").checked,
+    criterio:$("criterion").value.trim(), limites:{cero:zeroLimits,calibracion:calLimits},
+    patron_id:found.patron_id, certificado_id:found.certificado_id,
+    banco_metodo:bank ? $("bank-document").value.trim() : null,
+    banco_u_max:bank ? number($("bank-u-max").value) : null,
+    anillo:worksheet.interior ? worksheet.nominals[0] : null,
+    series:reused ? [series[0],null] : series
+  } : null;
+  const published=publication && finished?.request===JSON.stringify(publication);
+  $("save-mt18").disabled=!publication || saving || Boolean(published);
+  $("open-report").hidden=!published;
+  if (result && !found) $("publication-status").textContent="Para guardar el informe elige un patrón certificado del catálogo.";
+  else if (!saving && !published) $("publication-status").textContent="";
   const decision=$("decision");
   decision.dataset.result=result;
   decision.textContent=result ? `Dictamen del registro local · ${result}` : "Dictamen pendiente";
@@ -329,6 +355,42 @@ function updateWorksheet() {
     item.textContent=reason;
     return item;
   }));
+}
+
+async function saveCalibration() {
+  if (!publication || saving) return;
+  const payload=publication;
+  const request=JSON.stringify(payload);
+  const scope=draftKey();
+  const status=$("publication-status");
+  saving=true;
+  $("save-mt18").disabled=true;
+  status.textContent="Guardando calibración…";
+  try {
+    if (!await mt16Access()) {
+      window.dispatchEvent(new CustomEvent("mt16-request-login"));
+      status.textContent="Identifícate con el acceso de Calidad y vuelve a pulsar Guardar.";
+      return;
+    }
+    if (attempt?.request!==request) {
+      let pending;
+      try { pending=JSON.parse(localStorage.getItem(scope+":publicacion")); } catch {}
+      attempt=pending?.request===request ? pending : {request,id:crypto.randomUUID()};
+      try { localStorage.setItem(scope+":publicacion",JSON.stringify(attempt)); } catch {}
+    }
+    const {data,error}=await window.supabase.rpc("guardar_calibracion_mt18",{p_id:attempt.id,p:payload});
+    if (error || !data?.numero) throw error || new Error("Supabase no devolvió el número de informe.");
+    finished={request};
+    const link=$("open-report");
+    link.href="./certificados.ver.html?id="+encodeURIComponent(data.numero);
+    link.hidden=!publication || JSON.stringify(publication)!==request;
+    status.textContent=`Guardado · ${data.numero} · ${data.resultado}`;
+  } catch (error) {
+    status.textContent="No se pudo guardar: "+(error.message || "vuelve a intentarlo.");
+  } finally {
+    saving=false;
+    $("save-mt18").disabled=!publication || finished?.request===JSON.stringify(publication);
+  }
 }
 
 async function getInventory() {
@@ -446,8 +508,13 @@ $("worksheet").addEventListener("input",event=>{
   remember();
   updateWorksheet();
 });
+$("review-technical").addEventListener("click",()=>{
+  $("technical-settings").open=true;
+  $("indication").focus();
+});
 $("save-technical").addEventListener("click",saveSettings);
 $("refresh-patterns").addEventListener("click",refreshPatterns);
+$("save-mt18").addEventListener("click",saveCalibration);
 $("print").addEventListener("click",()=>window.print());
 $("ring").addEventListener("change",showInteriorPoints);
 $("choices").addEventListener("change",()=>show(matches[$("choices").value]));
