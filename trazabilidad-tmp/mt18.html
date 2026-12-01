@@ -54,7 +54,6 @@ button:disabled{opacity:.55;cursor:default}
     <div class="grid">
       <label>Fecha de calibración<input id="date" type="date" data-draft></label>
       <label>Operario<input id="operator" autocomplete="off" data-draft></label>
-      <label>Tipo de indicación<select id="indication" data-draft><option value="">Selecciona</option><option value="analog">Analógica</option><option value="digital">Digital</option></select></label>
     </div>
     <label class="check"><input id="setup" type="checkbox" data-draft>Identificación, limpieza, contactos, embrague y freno comprobados.</label>
     <label class="check" id="contacts-label" hidden><input id="contacts" type="checkbox" data-draft>Micrómetro de interiores analógico de tres contactos.</label>
@@ -67,6 +66,12 @@ button:disabled{opacity:.55;cursor:default}
       </div>
     </div>
     <p id="catalog-status" role="status"></p>
+    <div id="catalog-summary"></div>
+    <p id="technical-summary" role="status"></p>
+    <details id="technical-settings">
+      <summary>Configuración metrológica</summary>
+      <p>Guarda aquí la pauta aprobada para reutilizarla en este equipo y método desde este navegador.</p>
+      <label>Tipo de indicación<select id="indication" data-draft><option value="">Selecciona</option><option value="analog">Analógica</option><option value="digital">Digital</option></select></label>
     <fieldset id="bank-method" hidden>
       <legend>Medición directa con banco</legend>
       <div class="grid">
@@ -74,7 +79,6 @@ button:disabled{opacity:.55;cursor:default}
         <label>U máxima aprobada del banco (mm)<input id="bank-u-max" inputmode="decimal" data-draft></label>
       </div>
     </fieldset>
-    <div id="catalog-summary"></div>
     <div id="patterns" hidden></div>
     <fieldset>
       <legend>Criterios de aceptación aprobados</legend>
@@ -86,6 +90,9 @@ button:disabled{opacity:.55;cursor:default}
         <label>Calibración · U máx. (mm)<input id="cal-u" inputmode="decimal" data-draft></label>
       </div>
     </fieldset>
+      <button id="save-technical" type="button">Guardar configuración del equipo</button>
+      <p id="technical-status" role="status"></p>
+    </details>
     <label id="adjusted-label">Ajuste del cero tras las lecturas de recepción
       <select id="adjusted" data-draft><option value="">Selecciona</option><option value="no">Sin ajuste</option><option value="yes">Cero ajustado</option></select>
     </label>
@@ -99,6 +106,6 @@ button:disabled{opacity:.55;cursor:default}
     <p>Registro local. La emisión y publicación oficial en Informes quedan pendientes.</p>
   </section>
 </main>
-<script type="module" src="./mt18.mjs?v=patrones-catalogo"></script>
+<script type="module" src="./mt18.mjs?v=operativa"></script>
 </body>
 </html>

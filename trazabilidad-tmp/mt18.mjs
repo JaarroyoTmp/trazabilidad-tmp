@@ -28,6 +28,8 @@ let worksheet;
 let context;
 let catalog;
 let catalogRequest;
+let currentMethod;
+const settingFields=["indication","criterion","zero-c","zero-u","cal-c","cal-u","bank-document","bank-u-max"];
 const precision = new Intl.NumberFormat("es-ES",{maximumFractionDigits:8});
 const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",dateStyle:"short"}).format(new Date());
 $("date").max = today;
@@ -37,6 +39,63 @@ const number = value => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value.trim())
 function draftKey() {
   return `tmp:mt18:v1:${worksheet.equipment.id}:${worksheet.division}:${worksheet.points.map(p=>p[1]).join(",")}`;
 }
+function metrologyMethod() {
+  const pattern=$("pattern-choice").value;
+  if (!pattern) return "";
+  if (pattern==="manual") return "manual";
+  const record=(catalog || []).find(p=>p.patron_id===pattern);
+  if (!record) return "";
+  return worksheet.interior ? "anillo" : `banco:${record.patron_id}:${record.certificado_id}`;
+}
+function settingsKey(method) {
+  return `${draftKey()}:config:${method}`;
+}
+function readSettings(method) {
+  if (!method) return null;
+  try { return JSON.parse(localStorage.getItem(settingsKey(method))); } catch { return null; }
+}
+function indicationFromEquipment() {
+  if (worksheet.interior) return "analog";
+  const description=norm(worksheet.equipment.descripcion);
+  if (/\bdigital\b/.test(description)) return "digital";
+  return /\banalogic[oa]\b|\bnonio\b/.test(description) ? "analog" : "";
+}
+function applySettings({restoreDraft=false}={}) {
+  const method=metrologyMethod();
+  if (method===currentMethod && !restoreDraft) return;
+  const previous=currentMethod;
+  currentMethod=method;
+  const values=readSettings(method);
+  if (previous && method!==previous && !restoreDraft) {
+    for (const id of settingFields) $(id).value="";
+  }
+  for (const id of settingFields) {
+    if (values?.[id]!==undefined) $(id).value=values[id];
+  }
+  if (!$("indication").value) $("indication").value=indicationFromEquipment();
+  $("technical-status").textContent="";
+}
+function saveSettings() {
+  if (!worksheet) return;
+  if (!currentMethod || !$("indication").value || !$("criterion").value.trim() || !readLimits("zero") || !readLimits("cal") ||
+      (currentMethod.startsWith("banco:") && !hasBankCriteria())) {
+    $("technical-status").textContent="Selecciona el método y completa la configuración aprobada antes de guardarla.";
+    return;
+  }
+  try {
+    localStorage.setItem(settingsKey(currentMethod),JSON.stringify(Object.fromEntries(settingFields.map(id=>[id,$(id).value]))));
+    $("technical-settings").open=false;
+    remember();
+    updateWorksheet();
+  } catch {
+    $("technical-status").textContent="El navegador no pudo guardar la configuración.";
+  }
+}
+function hasBankCriteria() {
+  const max=number($("bank-u-max").value);
+  return Boolean($("bank-document").value.trim()) && Number.isFinite(max) && max>0;
+}
+
 function remember() {
   if (!worksheet) return;
   const fields = [...$("worksheet").querySelectorAll("[data-draft]")];
@@ -49,6 +108,7 @@ function restore() {
   $("date").value=saved.date ?? today;
   renderPatternChoices(saved["pattern-choice"] ?? (saved["pattern-0-cert"] ? "manual" : ""));
   for (const field of $("worksheet").querySelectorAll("[data-draft]")) {
+    if (field.id==="pattern-choice") continue;
     if (field.type==="checkbox") field.checked = Boolean(saved[field.id]);
     else field.value = saved[field.id] ?? (field.id==="date" ? today : "");
   }
@@ -103,7 +163,10 @@ function openWorksheet(points) {
   $("patterns").replaceChildren(...worksheet.nominals.map(patternFields));
   $("series").replaceChildren(...points.map(readingRow));
   $("contacts-label").hidden = !worksheet.interior;
+  currentMethod="";
+  $("technical-settings").open=false;
   restore();
+  applySettings({restoreDraft:true});
   updateWorksheet();
   if (!catalog) refreshPatterns();
 }
@@ -112,11 +175,13 @@ function renderPatternChoices(previous=$("pattern-choice").value) {
   const select=$("pattern-choice");
   const candidates=(catalog || []).filter(p=>matchesMT18Pattern(p,worksheet.interior));
   $("pattern-choice-label").firstChild.textContent=worksheet.interior ? "Anillo patrón del catálogo" : "Banco patrón del catálogo";
+  const eligible=[];
   select.replaceChildren(new Option("Selecciona un patrón",""));
   for (const pattern of candidates) {
     const issue=mt18PatternIssue(pattern,worksheet.nominals,worksheet.interior,$("date").value);
     const option=new Option([pattern.codigo,pattern.descripcion,issue].filter(Boolean).join(" · "),pattern.patron_id);
     option.disabled=Boolean(issue);
+    if (!issue) eligible.push(option.value);
     select.append(option);
   }
   select.append(new Option(worksheet.interior ? "Introducir un certificado manualmente" : "Usar calas y registrar sus certificados","manual"));
@@ -125,7 +190,7 @@ function renderPatternChoices(previous=$("pattern-choice").value) {
     unavailable.disabled=true;
     select.append(unavailable);
   }
-  select.value=previous;
+  select.value=previous || (eligible.length===1 ? eligible[0] : "");
   if (select.selectedIndex===-1) select.value="";
 }
 async function refreshPatterns() {
@@ -145,6 +210,7 @@ async function refreshPatterns() {
     $("refresh-patterns").disabled=false;
     if (worksheet) {
       renderPatternChoices();
+      applySettings();
       updateWorksheet();
     }
   }
@@ -164,7 +230,13 @@ function showPatternSummary(pattern,values) {
     item.textContent=`${fmt.format(worksheet.nominals[index])} mm · Corrección ${precision.format(value.correction)} mm · U ${precision.format(value.uncertainty)} mm · k ${precision.format(value.coverage)}`;
     list.append(item);
   }
-  host.append(list);
+  if (list.childElementCount) {
+    const details=document.createElement("details");
+    const title=document.createElement("summary");
+    title.textContent="Valores certificados por punto";
+    details.append(title,list);
+    host.append(details);
+  }
 }
 
 function readPattern(index,date) {
@@ -201,7 +273,10 @@ function updateWorksheet() {
   if (!adjusted) reasons.push("Indicar si se ajustó el cero.");
   if (adjusted==="yes" && !$("adjustment").value.trim()) reasons.push("Registrar el ajuste efectuado en el cero.");
   const zeroLimits=readLimits("zero"), calLimits=readLimits("cal");
-  if (!zeroLimits || !calLimits || !$("criterion").value.trim()) reasons.push("Documento y límites aprobados de cero y calibración.");
+  const savedSettings=readSettings(currentMethod);
+  const configured=Boolean(savedSettings) && settingFields.every(id=>savedSettings[id]===$(id).value);
+  $("technical-summary").textContent=configured ? "Criterio aplicado · "+$("criterion").value : "Configuración metrológica pendiente de guardar.";
+  if (!configured || !zeroLimits || !calLimits || !$("criterion").value.trim()) reasons.push("Calidad debe dejar guardada la configuración de este equipo y método.");
 
   const selected=$("pattern-choice").value;
   const manual=selected==="manual";
@@ -217,7 +292,7 @@ function updateWorksheet() {
   else if (values.includes(null)) reasons.push(issue || "Completar los datos del patrón y comprobar la vigencia del certificado.");
   if (bank) {
     const max=number($("bank-u-max").value);
-    if (!$("bank-document").value.trim() || !(Number.isFinite(max) && max>0)) reasons.push("Indicar el método aprobado para el banco y su incertidumbre máxima admitida.");
+    if (!hasBankCriteria()) reasons.push("Indicar el método aprobado para el banco y su incertidumbre máxima admitida.");
     else if (values.some(value=>value && value.uncertainty>max)) reasons.push("La incertidumbre del banco supera el máximo aprobado en algún punto.");
   } else if (!manual && values.some(value=>value && value.uncertainty>(worksheet.division===0.01 ? 0.002 : 0.0005))) {
     reasons.push("La incertidumbre del anillo supera el límite del procedimiento.");
@@ -367,9 +442,11 @@ $("search").addEventListener("submit",event=>{event.preventDefault();search();})
 $("worksheet").addEventListener("input",event=>{
   if (!worksheet) return;
   if (event.target.id==="date") renderPatternChoices();
+  if (event.target.id==="pattern-choice" || event.target.id==="date") applySettings();
   remember();
   updateWorksheet();
 });
+$("save-technical").addEventListener("click",saveSettings);
 $("refresh-patterns").addEventListener("click",refreshPatterns);
 $("print").addEventListener("click",()=>window.print());
 $("ring").addEventListener("change",showInteriorPoints);
