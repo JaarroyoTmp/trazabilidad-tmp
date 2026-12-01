@@ -30,11 +30,21 @@ let context;
 let catalog;
 let catalogRequest;
 let currentMethod;
+let approvedSettings;
+let settingsRequest;
+let settingsUnavailable=false;
+let settingsNeedSession=false;
+let savingSettings=false;
 let publication;
 let saving=false;
 let attempt;
 let finished;
-const settingFields=["indication","criterion","zero-c","zero-u","cal-c","cal-u","bank-document","bank-u-max"];
+const settingsColumns={
+  criterion:"criterio", "zero-c":"cero_c", "zero-u":"cero_u",
+  "cal-c":"cal_c", "cal-u":"cal_u", "bank-document":"banco_metodo", "bank-u-max":"banco_u_max"
+};
+const settingFields=Object.keys(settingsColumns);
+const configurationTable="mt18_configuraciones";
 const precision = new Intl.NumberFormat("es-ES",{maximumFractionDigits:8});
 const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Madrid",dateStyle:"short"}).format(new Date());
 $("date").max = today;
@@ -42,7 +52,10 @@ const number = value => /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(value.trim())
   ? Number(value.trim().replace(",",".")) : NaN;
 
 function draftKey() {
-  return `tmp:mt18:v1:${worksheet.equipment.id}:${worksheet.division}:${worksheet.points.map(p=>p[1]).join(",")}`;
+  return `tmp:mt18:v1:${worksheet.equipment.id}:${settingsScope()}`;
+}
+function settingsScope() {
+  return `${worksheet.division}:${worksheet.points.map(p=>p[1]).join(",")}`;
 }
 function metrologyMethod() {
   const pattern=$("pattern-choice").value;
@@ -50,14 +63,22 @@ function metrologyMethod() {
   if (pattern==="manual") return "manual";
   const record=(catalog || []).find(p=>p.patron_id===pattern);
   if (!record) return "";
-  return worksheet.interior ? "anillo" : `banco:${record.patron_id}:${record.certificado_id}`;
+  return worksheet.interior ? "anillo" : `banco:${record.patron_id}`;
 }
-function settingsKey(method) {
-  return `${draftKey()}:config:${method}`;
+function settingsIdentity() {
+  return {
+    tipo:worksheet.interior ? "interior" : "exterior",
+    division:worksheet.division, indicacion:$("indication").value, metodo:currentMethod
+  };
 }
-function readSettings(method) {
-  if (!method) return null;
-  try { return JSON.parse(localStorage.getItem(settingsKey(method))); } catch { return null; }
+function writeSettings(values) {
+  for (const id of settingFields) $(id).value=values[id] ?? "";
+}
+function matchesSettings(values) {
+  return settingFields.every(id=>$(id).value===(values[id] ?? ""));
+}
+function settingsValues(row) {
+  return Object.fromEntries(settingFields.map(id=>[id,String(row[settingsColumns[id]] ?? "")]));
 }
 function indicationFromEquipment() {
   if (worksheet.interior) return "analog";
@@ -68,32 +89,93 @@ function indicationFromEquipment() {
 function applySettings({restoreDraft=false}={}) {
   const method=metrologyMethod();
   if (method===currentMethod && !restoreDraft) return;
-  const previous=currentMethod;
+  writeSettings({});
   currentMethod=method;
-  const values=readSettings(method);
-  if (previous && method!==previous && !restoreDraft) {
-    for (const id of settingFields) $(id).value="";
-  }
-  for (const id of settingFields) {
-    if (values?.[id]!==undefined) $(id).value=values[id];
-  }
-  if (!$("indication").value) $("indication").value=indicationFromEquipment();
+  const known=indicationFromEquipment();
+  if (known) $("indication").value=known;
   $("technical-status").textContent="";
+  loadSettings();
 }
-function saveSettings() {
-  if (!worksheet) return;
-  if (!currentMethod || !$("indication").value || !$("criterion").value.trim() || !readLimits("zero") || !readLimits("cal") ||
-      (currentMethod.startsWith("banco:") && !hasBankCriteria())) {
+async function loadSettings() {
+  approvedSettings=null;
+  settingsUnavailable=false;
+  settingsNeedSession=false;
+  settingsRequest=null;
+  if (!worksheet || !currentMethod || !$("indication").value) return;
+  const before=Object.fromEntries(settingFields.map(id=>[id,$(id).value]));
+  const identity=settingsIdentity();
+  const request={};
+  settingsRequest=request;
+  try {
+    const user=await mt16Access();
+    if (settingsRequest!==request) return;
+    if (!user) {
+      settingsNeedSession=true;
+      return;
+    }
+    const {data,error}=await window.supabase.from(configurationTable).select(Object.values(settingsColumns).join(","))
+      .match(identity).maybeSingle();
+    if (error) throw error;
+    if (settingsRequest!==request) return;
+    if (data) {
+      approvedSettings=settingsValues(data);
+      if (matchesSettings(before)) writeSettings(approvedSettings);
+      remember();
+    }
+  } catch {
+    if (settingsRequest===request) settingsUnavailable=true;
+  } finally {
+    if (settingsRequest===request) {
+      settingsRequest=null;
+      updateWorksheet();
+    }
+  }
+}
+async function saveSettings() {
+  if (!worksheet || savingSettings || settingsRequest) return;
+  const bank=currentMethod.startsWith("banco:");
+  const zero=readLimits("zero"), cal=readLimits("cal");
+  if (!currentMethod || !$("indication").value || !$("criterion").value.trim() || !zero || !cal ||
+      (worksheet.interior && $("indication").value!=="analog") || (bank && !hasBankCriteria())) {
     $("technical-status").textContent="Selecciona el método y completa la configuración aprobada antes de guardarla.";
     return;
   }
+  const before=Object.fromEntries(settingFields.map(id=>[id,$(id).value]));
+  const sheet=worksheet;
+  const identity=settingsIdentity();
+  const values={
+    ...identity, criterio:$("criterion").value.trim(),
+    cero_c:zero.correction, cero_u:zero.uncertainty, cal_c:cal.correction, cal_u:cal.uncertainty,
+    banco_metodo:bank ? $("bank-document").value.trim() : null,
+    banco_u_max:bank ? number($("bank-u-max").value) : null
+  };
+  const stillSelected=()=>worksheet===sheet && currentMethod===identity.metodo && $("indication").value===identity.indicacion;
+  savingSettings=true;
+  $("save-technical").disabled=true;
   try {
-    localStorage.setItem(settingsKey(currentMethod),JSON.stringify(Object.fromEntries(settingFields.map(id=>[id,$(id).value]))));
-    $("technical-settings").open=false;
+    if (!await mt16Access()) {
+      window.dispatchEvent(new Event("mt16-request-login"));
+      throw Error("Inicia sesión en Acceso de Calidad y vuelve a guardar. Vuelve a este formulario para completar el guardado.");
+    }
+    const {data,error}=await window.supabase.from(configurationTable)
+      .upsert(values,{onConflict:"tipo,division,indicacion,metodo"})
+      .select(Object.values(settingsColumns).join(",")).single();
+    if (error) throw Error(error.code==="42501" ? "Se necesita el acceso de Calidad para guardar la pauta." : "No se pudo confirmar la pauta en Supabase. Vuelve a guardar.");
+    if (!stillSelected()) return;
+    approvedSettings=settingsValues(data);
+    settingsUnavailable=false;
+    if (matchesSettings(before)) {
+      writeSettings(approvedSettings);
+      $("technical-settings").open=false;
+    }
+    $("technical-status").textContent="";
     remember();
     updateWorksheet();
-  } catch {
-    $("technical-status").textContent="El navegador no pudo guardar la configuración.";
+  } catch (error) {
+    if (stillSelected()) $("technical-status").textContent=error.message;
+  } finally {
+    savingSettings=false;
+    $("save-technical").disabled=Boolean(settingsRequest);
   }
 }
 function hasBankCriteria() {
@@ -162,6 +244,7 @@ function readingRow([label,nominal],index) {
   return row;
 }
 function openWorksheet(points) {
+  settingsRequest=null;
   worksheet = points.length ? {...context,points,nominals:[...new Set(points.map(p=>p[1]))]} : null;
   $("worksheet").hidden = !worksheet;
   if (!worksheet) publication=null;
@@ -281,14 +364,36 @@ function updateWorksheet() {
   if (!adjusted) reasons.push("Indicar si se ajustó el cero.");
   if (adjusted==="yes" && !$("adjustment").value.trim()) reasons.push("Registrar el ajuste efectuado en el cero.");
   const zeroLimits=readLimits("zero"), calLimits=readLimits("cal");
-  const savedSettings=readSettings(currentMethod);
-  const configured=Boolean(savedSettings) && settingFields.every(id=>savedSettings[id]===$(id).value);
-  $("technical-summary").textContent=configured ? "Criterio aplicado · "+$("criterion").value : "Configuración metrológica pendiente de guardar.";
-  $("review-technical").hidden=configured;
-  if (!configured || !zeroLimits || !calLimits || !$("criterion").value.trim()) reasons.push("Calidad debe dejar guardada la configuración de este equipo y método.");
+  const configured=Boolean(approvedSettings) && matchesSettings(approvedSettings);
+  const known=indicationFromEquipment();
+  $("indication-label").hidden=Boolean(known);
+  $("technical-settings").hidden=!currentMethod || !indication || settingsNeedSession;
+  $("technical-summary").textContent=configured ? "Pauta común aplicada · "+$("criterion").value
+    : settingsRequest ? "Buscando la pauta aprobada…"
+    : settingsNeedSession ? "Inicia sesión para cargar la pauta aprobada."
+    : settingsUnavailable ? "No se pudo consultar la pauta aprobada. Pulsa Reintentar consulta."
+    : !currentMethod ? "Selecciona un método para cargar su pauta."
+    : !indication ? "Confirma el tipo de indicación para buscar la pauta."
+    : approvedSettings ? "Hay cambios en la pauta. Guarda la revisión aprobada para aplicarlos."
+    : "Falta una pauta común aprobada para este tipo, división y método.";
+  $("retry-technical").hidden=!settingsUnavailable;
+  $("login-technical").hidden=!settingsNeedSession;
+  $("save-technical").disabled=Boolean(settingsRequest) || savingSettings;
+  $("review-technical").hidden=configured || Boolean(settingsRequest) || settingsUnavailable || settingsNeedSession || !currentMethod || !indication;
+  if (!configured || !zeroLimits || !calLimits) reasons.push(settingsRequest ? "Cargando la pauta de Calidad."
+    : settingsNeedSession ? "Iniciar sesión para cargar la pauta."
+    : settingsUnavailable ? "Reintentar la consulta de la pauta de Calidad."
+    : !currentMethod ? "Seleccionar el método para cargar su pauta."
+    : !indication ? "Confirmar el tipo de indicación."
+    : "Calidad debe registrar una pauta para este grupo de micrómetros.");
 
   const selected=$("pattern-choice").value;
   const manual=selected==="manual";
+  const methodLabel=manual ? (worksheet.interior ? "Anillo con certificado manual" : "Calas con certificado manual")
+    : worksheet.interior ? "Anillo del catálogo" : $("pattern-choice").selectedOptions[0]?.textContent;
+  $("technical-scope").textContent=indication && currentMethod
+    ? [worksheet.interior ? "Interiores" : "Exteriores", indication==="analog" ? "Analógica" : "Digital",
+      `${fmt.format(worksheet.division)} mm`, methodLabel].filter(Boolean).join(" · ") : "";
   const bank=!worksheet.interior && Boolean(selected) && !manual;
   $("patterns").hidden=!manual;
   $("bank-method").hidden=!bank;
@@ -505,12 +610,25 @@ $("worksheet").addEventListener("input",event=>{
   if (!worksheet) return;
   if (event.target.id==="date") renderPatternChoices();
   if (event.target.id==="pattern-choice" || event.target.id==="date") applySettings();
+  if (event.target.id==="indication") {
+    writeSettings({});
+    loadSettings();
+  }
   remember();
   updateWorksheet();
 });
 $("review-technical").addEventListener("click",()=>{
   $("technical-settings").open=true;
-  $("indication").focus();
+  $(currentMethod.startsWith("banco:") ? "bank-document" : "criterion").focus();
+});
+$("login-technical").addEventListener("click",()=>window.dispatchEvent(new Event("mt16-request-login")));
+window.addEventListener("mt16-cloud-session",()=>{
+  loadSettings();
+  updateWorksheet();
+});
+$("retry-technical").addEventListener("click",()=>{
+  loadSettings();
+  updateWorksheet();
 });
 $("save-technical").addEventListener("click",saveSettings);
 $("refresh-patterns").addEventListener("click",refreshPatterns);

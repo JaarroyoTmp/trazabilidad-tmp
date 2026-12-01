@@ -67,31 +67,34 @@ button:disabled{opacity:.55;cursor:default}
     </div>
     <p id="catalog-status" role="status"></p>
     <div id="catalog-summary"></div>
+    <label id="indication-label" hidden>Tipo de indicación<select id="indication" data-draft><option value="">Selecciona</option><option value="analog">Analógica</option><option value="digital">Digital</option></select></label>
+    <div id="patterns" hidden></div>
     <p id="technical-summary" role="status"></p>
-    <button id="review-technical" type="button" class="secondary" hidden>Revisar datos pendientes</button>
+    <button id="review-technical" type="button" class="secondary" hidden>Configurar pauta (Calidad)</button>
+    <button id="login-technical" type="button" class="secondary" hidden>Acceso de Calidad</button>
+    <button id="retry-technical" type="button" class="secondary" hidden>Reintentar consulta</button>
     <details id="technical-settings">
-      <summary>Configuración metrológica</summary>
-      <p>Guarda aquí la pauta aprobada para reutilizarla en este equipo y método desde este navegador.</p>
-      <label>Tipo de indicación<select id="indication" data-draft><option value="">Selecciona</option><option value="analog">Analógica</option><option value="digital">Digital</option></select></label>
+      <summary>Pauta común de Calidad</summary>
+      <p id="technical-scope"></p>
+      <p>Guarda aquí la pauta aprobada para todos los micrómetros de este grupo.</p>
     <fieldset id="bank-method" hidden>
       <legend>Medición directa con banco</legend>
       <div class="grid">
-        <label>Método aprobado y revisión<input id="bank-document" data-draft></label>
-        <label>U máxima aprobada del banco (mm)<input id="bank-u-max" inputmode="decimal" data-draft></label>
+        <label>Método aprobado y revisión<input id="bank-document" maxlength="300"></label>
+        <label>U máxima aprobada del banco (mm)<input id="bank-u-max" inputmode="decimal"></label>
       </div>
     </fieldset>
-    <div id="patterns" hidden></div>
     <fieldset>
       <legend>Criterios de aceptación aprobados</legend>
-      <label>Documento y revisión<input id="criterion" data-draft></label>
+      <label>Documento y revisión<input id="criterion" maxlength="300"></label>
       <div class="grid">
-        <label>Cero · |corrección| máx. (mm)<input id="zero-c" inputmode="decimal" data-draft></label>
-        <label>Cero · U máx. (mm)<input id="zero-u" inputmode="decimal" data-draft></label>
-        <label>Calibración · |corrección| máx. (mm)<input id="cal-c" inputmode="decimal" data-draft></label>
-        <label>Calibración · U máx. (mm)<input id="cal-u" inputmode="decimal" data-draft></label>
+        <label>Cero · |corrección| máx. (mm)<input id="zero-c" inputmode="decimal"></label>
+        <label>Cero · U máx. (mm)<input id="zero-u" inputmode="decimal"></label>
+        <label>Calibración · |corrección| máx. (mm)<input id="cal-c" inputmode="decimal"></label>
+        <label>Calibración · U máx. (mm)<input id="cal-u" inputmode="decimal"></label>
       </div>
     </fieldset>
-      <button id="save-technical" type="button">Guardar configuración del equipo</button>
+      <button id="save-technical" type="button">Guardar pauta aprobada</button>
       <p id="technical-status" role="status"></p>
     </details>
     <label id="adjusted-label">Ajuste del cero tras las lecturas de recepción
@@ -110,7 +113,7 @@ button:disabled{opacity:.55;cursor:default}
     <section id="mt16-cloud-access" data-on-save hidden></section>
   </section>
 </main>
-<script type="module" src="./mt18.mjs?v=guardar-mt18"></script>
+<script type="module" src="./mt18.mjs?v=pauta-comun"></script>
 <script type="module" src="./mt16_cloud_access.js"></script>
 </body>
 </html>
