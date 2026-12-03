@@ -367,7 +367,8 @@ function updateWorksheet() {
   const configured=Boolean(approvedSettings) && matchesSettings(approvedSettings);
   const known=indicationFromEquipment();
   $("indication-label").hidden=Boolean(known);
-  $("technical-settings").hidden=!currentMethod || !indication || settingsNeedSession;
+  $("technical-settings").hidden=!currentMethod || !indication;
+  $("technical-fields").hidden=Boolean(settingsRequest) || settingsNeedSession || settingsUnavailable;
   $("technical-summary").textContent=configured ? "Pauta común aplicada · "+$("criterion").value
     : settingsRequest ? "Buscando la pauta aprobada…"
     : settingsNeedSession ? "Inicia sesión para cargar la pauta aprobada."
@@ -375,17 +376,11 @@ function updateWorksheet() {
     : !currentMethod ? "Selecciona un método para cargar su pauta."
     : !indication ? "Confirma el tipo de indicación para buscar la pauta."
     : approvedSettings ? "Hay cambios en la pauta. Guarda la revisión aprobada para aplicarlos."
-    : "Falta una pauta común aprobada para este tipo, división y método.";
+    : "Este grupo todavía no tiene una pauta de aceptación aprobada.";
   $("retry-technical").hidden=!settingsUnavailable;
   $("login-technical").hidden=!settingsNeedSession;
   $("save-technical").disabled=Boolean(settingsRequest) || savingSettings;
-  $("review-technical").hidden=configured || Boolean(settingsRequest) || settingsUnavailable || settingsNeedSession || !currentMethod || !indication;
-  if (!configured || !zeroLimits || !calLimits) reasons.push(settingsRequest ? "Cargando la pauta de Calidad."
-    : settingsNeedSession ? "Iniciar sesión para cargar la pauta."
-    : settingsUnavailable ? "Reintentar la consulta de la pauta de Calidad."
-    : !currentMethod ? "Seleccionar el método para cargar su pauta."
-    : !indication ? "Confirmar el tipo de indicación."
-    : "Calidad debe registrar una pauta para este grupo de micrómetros.");
+  const acceptanceReady=configured && Boolean(zeroLimits) && Boolean(calLimits);
 
   const selected=$("pattern-choice").value;
   const manual=selected==="manual";
@@ -404,11 +399,11 @@ function updateWorksheet() {
   showPatternSummary(found,values);
   if (!selected) reasons.push("Seleccionar un patrón del catálogo.");
   else if (values.includes(null)) reasons.push(issue || "Completar los datos del patrón y comprobar la vigencia del certificado.");
-  if (bank) {
+  if (bank && acceptanceReady) {
     const max=number($("bank-u-max").value);
     if (!hasBankCriteria()) reasons.push("Indicar el método aprobado para el banco y su incertidumbre máxima admitida.");
     else if (values.some(value=>value && value.uncertainty>max)) reasons.push("La incertidumbre del banco supera el máximo aprobado en algún punto.");
-  } else if (!manual && values.some(value=>value && value.uncertainty>(worksheet.division===0.01 ? 0.002 : 0.0005))) {
+  } else if (!bank && !manual && values.some(value=>value && value.uncertainty>(worksheet.division===0.01 ? 0.002 : 0.0005))) {
     reasons.push("La incertidumbre del anillo supera el límite del procedimiento.");
   }
   const resolution=indication==="analog" ? worksheet.division/2 : indication==="digital" ? worksheet.division : NaN;
@@ -423,12 +418,12 @@ function updateWorksheet() {
     return result;
   });
   const reception=evaluations[0];
-  if (reception && zeroLimits && adjusted==="no" && Math.abs(reception.correction)>zeroLimits.correction+1e-12) {
+  if (acceptanceReady && reception && adjusted==="no" && Math.abs(reception.correction)>zeroLimits.correction+1e-12) {
     reasons.push("El cero superó el límite de corrección en recepción. Registra el ajuste y repite la calibración.");
   }
 
   let result="";
-  if (!reasons.length) {
+  if (acceptanceReady && !reasons.length) {
     const finalZero=adjusted==="yes" ? evaluations[1] : reception;
     const zeroOk=micrometerAccepted(finalZero,zeroLimits);
     const calOk=evaluations.slice(1).every(point=>micrometerAccepted(point,calLimits));
@@ -453,7 +448,10 @@ function updateWorksheet() {
   else if (!saving && !published) $("publication-status").textContent="";
   const decision=$("decision");
   decision.dataset.result=result;
-  decision.textContent=result ? `Dictamen del registro local · ${result}` : "Dictamen pendiente";
+  decision.textContent=result ? `Dictamen del registro local · ${result}`
+    : !acceptanceReady && evaluations.some(Boolean)
+      ? "Corrección e incertidumbre calculadas. Dictamen pendiente de la pauta aprobada de Calidad."
+      : "Dictamen pendiente";
   $("issues").hidden=!reasons.length;
   $("issues").replaceChildren(...reasons.map(reason=>{
     const item=document.createElement("li");
@@ -616,10 +614,6 @@ $("worksheet").addEventListener("input",event=>{
   }
   remember();
   updateWorksheet();
-});
-$("review-technical").addEventListener("click",()=>{
-  $("technical-settings").open=true;
-  $(currentMethod.startsWith("banco:") ? "bank-document" : "criterion").focus();
 });
 $("login-technical").addEventListener("click",()=>window.dispatchEvent(new Event("mt16-request-login")));
 window.addEventListener("mt16-cloud-session",()=>{
