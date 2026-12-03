@@ -456,10 +456,11 @@ function updateWorksheet() {
       resultados:worksheet.points.map(([punto,nominal],index)=>({punto,nominal,...evaluations[index]}))}
   } : null;
   const storedPending=pendingRecord && pendingSaved===JSON.stringify(pendingRecord);
-  $("save-pending").hidden=Boolean(publication);
+  $("save-pending").hidden=acceptanceReady;
   $("save-pending").disabled=!pendingRecord || accessingPending || Boolean(storedPending);
   $("restore-pending").disabled=accessingPending || !catalog;
   const published=publication && finished?.request===JSON.stringify(publication);
+  $("save-mt18").hidden=!acceptanceReady;
   $("save-mt18").disabled=!publication || saving || Boolean(published);
   $("open-report").hidden=!published;
   if (result && !found) $("publication-status").textContent="Para guardar el informe elige un patrón certificado del catálogo.";
@@ -468,7 +469,7 @@ function updateWorksheet() {
   decision.dataset.result=result;
   decision.textContent=result ? `Dictamen del registro local · ${result}`
     : !acceptanceReady && evaluations.some(Boolean)
-      ? "Corrección e incertidumbre calculadas. Dictamen pendiente de la pauta aprobada de Calidad."
+      ? "Resultados calculados. Puedes guardar las lecturas en Supabase. El dictamen está pendiente de la pauta de Calidad."
       : "Dictamen pendiente";
   $("issues").hidden=!reasons.length;
   $("issues").replaceChildren(...reasons.map(reason=>{
