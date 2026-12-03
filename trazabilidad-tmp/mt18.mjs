@@ -36,6 +36,11 @@ let settingsUnavailable=false;
 let settingsNeedSession=false;
 let savingSettings=false;
 let publication;
+let pendingRecord;
+let pendingSaved;
+let pendingAttempt;
+let accessingPending=false;
+const pendingTable="mt18_registros_pendientes";
 let saving=false;
 let attempt;
 let finished;
@@ -183,15 +188,18 @@ function hasBankCriteria() {
   return Boolean($("bank-document").value.trim()) && Number.isFinite(max) && max>0;
 }
 
+function draftFields() {
+  const fields = [...$("worksheet").querySelectorAll("[data-draft]")];
+  return Object.fromEntries(fields.map(field=>[field.id,field.type==="checkbox" ? field.checked : field.value]));
+}
 function remember() {
   if (!worksheet) return;
-  const fields = [...$("worksheet").querySelectorAll("[data-draft]")];
-  const data = Object.fromEntries(fields.map(field=>[field.id,field.type==="checkbox" ? field.checked : field.value]));
-  try { localStorage.setItem(draftKey(),JSON.stringify(data)); } catch {}
+  try { localStorage.setItem(draftKey(),JSON.stringify(draftFields())); } catch {}
 }
-function restore() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(draftKey())) || {}; } catch {}
+function restore(saved) {
+  if (!saved) {
+    try { saved=JSON.parse(localStorage.getItem(draftKey())) || {}; } catch { saved={}; }
+  }
   $("date").value=saved.date ?? today;
   renderPatternChoices(saved["pattern-choice"] ?? (saved["pattern-0-cert"] ? "manual" : ""));
   for (const field of $("worksheet").querySelectorAll("[data-draft]")) {
@@ -249,6 +257,7 @@ function openWorksheet(points) {
   $("worksheet").hidden = !worksheet;
   if (!worksheet) publication=null;
   $("publication-status").textContent="";
+  $("pending-status").textContent="";
   $("open-report").hidden=true;
   if (!worksheet) return;
   $("patterns").replaceChildren(...worksheet.nominals.map(patternFields));
@@ -347,7 +356,7 @@ function readLimits(phase) {
     ? {correction,uncertainty} : null;
 }
 function updateWorksheet() {
-  if (!worksheet) {publication=null;return;}
+  if (!worksheet) {publication=null;pendingRecord=null;return;}
   const reasons=[];
   const date=$("date").value;
   const indication=$("indication").value;
@@ -441,6 +450,15 @@ function updateWorksheet() {
     anillo:worksheet.interior ? worksheet.nominals[0] : null,
     series:reused ? [series[0],null] : series
   } : null;
+  pendingRecord=!acceptanceReady && found && !reasons.length && evaluations.every(Boolean) ? {
+    instrumento_id:worksheet.equipment.id, alcance:settingsScope(), fecha:date, certificado_id:found.certificado_id,
+    datos:{campos:draftFields(), certificado:found.numero_certificado, patron:found.codigo, patron_por_punto:values,
+      resultados:worksheet.points.map(([punto,nominal],index)=>({punto,nominal,...evaluations[index]}))}
+  } : null;
+  const storedPending=pendingRecord && pendingSaved===JSON.stringify(pendingRecord);
+  $("save-pending").hidden=Boolean(publication);
+  $("save-pending").disabled=!pendingRecord || accessingPending || Boolean(storedPending);
+  $("restore-pending").disabled=accessingPending || !catalog;
   const published=publication && finished?.request===JSON.stringify(publication);
   $("save-mt18").disabled=!publication || saving || Boolean(published);
   $("open-report").hidden=!published;
@@ -493,6 +511,59 @@ async function saveCalibration() {
   } finally {
     saving=false;
     $("save-mt18").disabled=!publication || finished?.request===JSON.stringify(publication);
+  }
+}
+
+async function accessPending(restoreRecord=false) {
+  if (!worksheet || accessingPending || (!restoreRecord && !pendingRecord)) return;
+  const sheet=worksheet;
+  const record=pendingRecord;
+  const request=JSON.stringify(record);
+  const scope=settingsScope();
+  const status=$("pending-status");
+  accessingPending=true;
+  $("save-pending").disabled=$("restore-pending").disabled=true;
+  status.textContent=restoreRecord ? "Buscando registro pendiente…" : "Guardando lecturas…";
+  try {
+    if (!await mt16Access()) {
+      window.dispatchEvent(new Event("mt16-request-login"));
+      throw new Error("Identifícate con el acceso de Calidad y vuelve a pulsar el botón.");
+    }
+    const table=window.supabase.from(pendingTable);
+    if (restoreRecord) {
+      const {data,error}=await table.select("datos,certificado_id,creado_en").eq("instrumento_id",sheet.equipment.id)
+        .eq("alcance",scope).order("creado_en",{ascending:false}).limit(1).maybeSingle();
+      if (error) throw error;
+      if (worksheet!==sheet) return;
+      if (!data) {
+        status.textContent="Este equipo no tiene registros pendientes guardados para los puntos seleccionados.";
+        return;
+      }
+      const savedPattern=(catalog || []).find(p=>p.patron_id===data.datos.campos["pattern-choice"]);
+      if (savedPattern?.certificado_id!==data.certificado_id) {
+        status.textContent="El registro está guardado, pero su certificado original ya no está disponible en el catálogo de MT18.";
+        return;
+      }
+      if (!window.confirm("¿Cargar el último registro pendiente y reemplazar los datos que ves en pantalla?")) {
+        status.textContent="Carga cancelada.";
+        return;
+      }
+      restore(data.datos.campos);
+      applySettings({restoreDraft:true});
+      remember();
+      status.textContent="Registro pendiente recuperado.";
+    } else {
+      if (pendingAttempt?.request!==request) pendingAttempt={request,id:crypto.randomUUID()};
+      const {error}=await table.insert({...record,id:pendingAttempt.id});
+      if (error && error.code!=="23505") throw error;
+      pendingSaved=request;
+      if (worksheet===sheet) status.textContent="Lecturas guardadas en Supabase · Pendiente de dictamen.";
+    }
+  } catch (error) {
+    if (worksheet===sheet) status.textContent=error.message || "No se pudo acceder al registro pendiente.";
+  } finally {
+    accessingPending=false;
+    updateWorksheet();
   }
 }
 
@@ -627,6 +698,8 @@ $("retry-technical").addEventListener("click",()=>{
 $("save-technical").addEventListener("click",saveSettings);
 $("refresh-patterns").addEventListener("click",refreshPatterns);
 $("save-mt18").addEventListener("click",saveCalibration);
+$("save-pending").addEventListener("click",()=>accessPending());
+$("restore-pending").addEventListener("click",()=>accessPending(true));
 $("print").addEventListener("click",()=>window.print());
 $("ring").addEventListener("change",showInteriorPoints);
 $("choices").addEventListener("change",()=>show(matches[$("choices").value]));
