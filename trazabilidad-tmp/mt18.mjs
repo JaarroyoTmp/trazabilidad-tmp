@@ -1,5 +1,5 @@
 import {mt16Access} from "./mt16_cloud.js";
-import {loadMT18Patterns,matchesMT18Pattern,mt18PatternValues,mt18PatternIssue} from "./mt18_patrones.mjs";
+import {loadMT18Patterns,matchesMT18Pattern,mt18PatternValues,mt18PatternIssue,MT18_PRIMARY_BANK} from "./mt18_patrones.mjs?v=gv-principal";
 import { calculateMicrometerPoint, micrometerAccepted, MT18_REPETITIONS } from "./calibraciones_mt15%20copy/core/metrology_core/procedure_rules/micrometro_calculo.js";
 import { ponerQrEquipo, enlaceEquipo } from "./equipo_qr.mjs";
 import { esEquipoRetirado } from "./vigencia_instrumento.mjs?v=mt17-agenda";
@@ -276,12 +276,17 @@ function renderPatternChoices(previous=$("pattern-choice").value) {
   const candidates=(catalog || []).filter(p=>matchesMT18Pattern(p,worksheet.interior));
   $("pattern-choice-label").firstChild.textContent=worksheet.interior ? "Anillo patrón del catálogo" : "Banco patrón del catálogo";
   const eligible=[];
+  let primary="";
   select.replaceChildren(new Option("Selecciona un patrón",""));
   for (const pattern of candidates) {
     const issue=mt18PatternIssue(pattern,worksheet.nominals,worksheet.interior,$("date").value);
-    const option=new Option([pattern.codigo,pattern.descripcion,issue].filter(Boolean).join(" · "),pattern.patron_id);
+    const isPrimary=!worksheet.interior && pattern.codigo===MT18_PRIMARY_BANK;
+    const option=new Option([isPrimary ? "Principal" : "",pattern.codigo,pattern.descripcion,issue].filter(Boolean).join(" · "),pattern.patron_id);
     option.disabled=Boolean(issue);
-    if (!issue) eligible.push(option.value);
+    if (!issue) {
+      eligible.push(option.value);
+      if (isPrimary) primary=option.value;
+    }
     select.append(option);
   }
   select.append(new Option(worksheet.interior ? "Introducir un certificado manualmente" : "Usar calas y registrar sus certificados","manual"));
@@ -290,7 +295,7 @@ function renderPatternChoices(previous=$("pattern-choice").value) {
     unavailable.disabled=true;
     select.append(unavailable);
   }
-  select.value=previous || (eligible.length===1 ? eligible[0] : "");
+  select.value=previous || primary || (eligible.length===1 ? eligible[0] : "");
   if (select.selectedIndex===-1) select.value="";
 }
 async function refreshPatterns() {
@@ -328,12 +333,13 @@ function showPatternSummary(pattern,values) {
     if (!value) continue;
     const item=document.createElement("li");
     item.textContent=`${fmt.format(worksheet.nominals[index])} mm · Corrección ${precision.format(value.correction)} mm · U ${precision.format(value.uncertainty)} mm · k ${precision.format(value.coverage)}`;
+    if (value.interpolated) item.textContent+=` · Estimación entre ${value.referencePoints.map(n=>fmt.format(n)).join(" y ")} mm`;
     list.append(item);
   }
   if (list.childElementCount) {
     const details=document.createElement("details");
     const title=document.createElement("summary");
-    title.textContent="Valores certificados por punto";
+    title.textContent="Datos del patrón por punto";
     details.append(title,list);
     host.append(details);
   }
@@ -389,7 +395,7 @@ function updateWorksheet() {
   $("retry-technical").hidden=!settingsUnavailable;
   $("login-technical").hidden=!settingsNeedSession;
   $("save-technical").disabled=Boolean(settingsRequest) || savingSettings;
-  const acceptanceReady=configured && Boolean(zeroLimits) && Boolean(calLimits);
+
 
   const selected=$("pattern-choice").value;
   const manual=selected==="manual";
@@ -405,6 +411,8 @@ function updateWorksheet() {
   const issue=found && mt18PatternIssue(found,worksheet.nominals,worksheet.interior,date);
   const values=worksheet.nominals.map((nominal,index)=>manual ? readPattern(index,date)
     : found && !issue ? mt18PatternValues(found,nominal,worksheet.interior) : null);
+  const estimated=values.some(value=>value?.interpolated);
+  const acceptanceReady=configured && Boolean(zeroLimits) && Boolean(calLimits) && !estimated;
   showPatternSummary(found,values);
   if (!selected) reasons.push("Seleccionar un patrón del catálogo.");
   else if (values.includes(null)) reasons.push(issue || "Completar los datos del patrón y comprobar la vigencia del certificado.");
@@ -468,6 +476,8 @@ function updateWorksheet() {
   const decision=$("decision");
   decision.dataset.result=result;
   decision.textContent=result ? `Dictamen del registro local · ${result}`
+    : estimated
+      ? "GV · Las correcciones entre puntos del certificado son estimaciones. Puedes guardar las lecturas. El dictamen requiere validar el método de interpolación."
     : !acceptanceReady && evaluations.some(Boolean)
       ? "Resultados calculados. Puedes guardar las lecturas en Supabase. El dictamen está pendiente de la pauta de Calidad."
       : "Dictamen pendiente";
