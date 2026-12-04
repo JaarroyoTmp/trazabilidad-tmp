@@ -31,8 +31,6 @@
   .badge{font-size:12px;background:var(--chip);padding:6px 10px;border-radius:999px;color:#b9d3ea}
   .online{background:#103c26;color:#aaf2cd}
   .offline{background:#3a1b1b;color:#ffc0c0}
-  .stamp{display:inline-flex;align-items:center;gap:8px;background:#0c3a24;border:1px solid #1f7b53;color:#bbf3d3;padding:6px 10px;border-radius:999px;font-weight:700;margin-left:auto}
-  .logo-mini{height:18px;width:18px;border-radius:4px;background:linear-gradient(135deg,#3dd2ff,#1bb3ff);display:inline-block}
   .card{
     background:linear-gradient(180deg,#1a3551aa,#163049aa);
     border:1px solid var(--border);
@@ -61,7 +59,6 @@
   }
   .btn:hover{transform:translateY(-1px)}
   .btn.secondary{background:#214360}
-  .btn.danger{background:#5b1d1d}
   .btn.sm{padding:6px 10px;font-size:12px}
   .mini{font-size:11px;color:#9eb9cf}
   table{width:100%;border-collapse:collapse;border-radius:12px;overflow:hidden;font-size:13px}
@@ -82,68 +79,77 @@
   .toast.error{border-color:#ff6b6b;color:#ffdede}
 
   /* TMP 2026-10-01 · Control metrológico de patrones */
-  .pat-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+  .pat-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0 12px}
   .pat-kpi{border:1px solid #2a537a;border-radius:10px;padding:9px 10px;background:#0b2945}
-  .pat-kpi .n{font-size:20px;font-weight:800;line-height:1.1}.pat-kpi .t{font-size:10px;color:#9fc5e8;margin-top:3px}
+  .pat-kpi{text-align:left;cursor:pointer}
+  .pat-kpi[aria-pressed="true"]{border-color:#7ac4ff;background:#183c5b}
+  .pat-kpi:focus-visible,.pattern-link:focus-visible{outline:2px solid #7ac4ff;outline-offset:3px}
+  .pattern-link{background:none;border:0;text-align:left;color:#b9ddff;padding:0;cursor:pointer;font-weight:700}
+  .table-scroll{overflow:auto;border-radius:12px;border:1px solid #2a537a}
+  .table-scroll table{min-width:800px}
+  a{color:#b9ddff}
+  #patCertDetail[hidden]{display:none}
+  #patCertDetail{margin:0 0 16px}
+  #patCertDetail dt{font-size:11px;color:#b9d3ea}
+  #patCertDetail dd{margin:4px 0 0;overflow-wrap:anywhere}
+  .pat-kpi .n{display:block;font-size:20px;font-weight:800;line-height:1.1}.pat-kpi .t{display:block;font-size:10px;color:#9fc5e8;margin-top:3px}
   .trace-ok{color:#91f5b5}.trace-warn{color:#ffd27a}.trace-bad{color:#ff9696}
   .field-help{font-size:10px;color:#8eb4d4;margin-top:4px;line-height:1.35}
-  .metrology-note{border:1px solid #315f85;background:#0b2945;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:11px;color:#bad7ee;line-height:1.45}
-  .metrology-note strong{color:#fff}
-  .required-flag{font-size:10px;color:#ffd27a;font-weight:700}
   @media(max-width:900px){.pat-summary{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="badge">TMP · Admin</div>
+    <a class="badge" href="home.html">← Inicio</a>
     <h1>Gestión de patrones de calibración</h1>
-    <div class="stamp"><span class="logo-mini"></span> TMP · Metrología · QA</div>
     <span id="onlineBadge" class="badge offline">Offline</span>
   </header>
 
   <!-- LISTADO -->
   <div class="card">
     <div class="row">
-      <h3>Listado de patrones</h3>
+      <h3>Agenda de calibración</h3>
       <div class="row right search-box">
         <input id="searchPatron" type="text" placeholder="Buscar por código o descripción..." />
         <button id="btnRefrescarPat" class="btn secondary sm">Refrescar</button>
       </div>
     </div>
-    <div class="pat-summary">
-      <div class="pat-kpi"><div class="n" id="patKpiTotal">0</div><div class="t">Patrones registrados</div></div>
-      <div class="pat-kpi"><div class="n trace-ok" id="patKpiVigentes">0</div><div class="t">Vigentes</div></div>
-      <div class="pat-kpi"><div class="n trace-warn" id="patKpiProximos">0</div><div class="t">Próximos a vencer</div></div>
-      <div class="pat-kpi"><div class="n trace-bad" id="patKpiFuera">0</div><div class="t">Fuera de calibración</div></div>
-      <div class="pat-kpi"><div class="n trace-warn" id="patKpiIncompletos">0</div><div class="t">Trazabilidad incompleta</div></div>
+    <div class="pat-summary" aria-label="Filtrar por estado">
+      <button class="pat-kpi" data-estado="todos" aria-pressed="true"><span class="n" id="patKpiTotal">—</span><span class="t">Patrones registrados</span></button>
+      <button class="pat-kpi" data-estado="vigente" aria-pressed="false"><span class="n trace-ok" id="patKpiVigentes">—</span><span class="t">Vigentes</span></button>
+      <button class="pat-kpi" data-estado="proximo" aria-pressed="false"><span class="n trace-warn" id="patKpiProximos">—</span><span class="t">Próximos · 30 días</span></button>
+      <button class="pat-kpi" data-estado="fuera" aria-pressed="false"><span class="n trace-bad" id="patKpiFuera">—</span><span class="t">Vencidos</span></button>
+      <button class="pat-kpi" data-estado="revision" aria-pressed="false"><span class="n trace-warn" id="patKpiIncompletos">—</span><span class="t">Datos pendientes o no conformes</span></button>
+      <button class="pat-kpi" data-estado="inactivo" aria-pressed="false"><span class="n" id="patKpiInactivos">—</span><span class="t">Inactivos</span></button>
     </div>
-    <div style="margin-top:8px;max-height:360px;overflow:auto;border-radius:12px;border:1px solid #2a537a">
+    <p id="agendaEstado" class="mini" role="status"></p>
+    <div class="table-scroll">
       <table>
         <thead>
           <tr>
             <th>Código</th>
             <th>Descripción</th>
             <th>Familia</th>
-            <th>U (k=2)</th>
+            <th>Incertidumbre</th>
             <th>F. última cal.</th>
             <th>Próx. cal.</th>
             <th>Estado</th>
-            <th>Trazabilidad</th>
+            <th>Certificado</th>
           </tr>
         </thead>
         <tbody id="patronesRows"></tbody>
       </table>
     </div>
-    <p class="mini" style="margin-top:6px">Estos patrones se utilizan en la aplicación de calibraciones (plan, medición y resultados).</p>
   </div>
 
   <!-- FORMULARIO -->
-  <div class="card">
+  <div class="card" id="fichaPatron" tabindex="-1">
     <div class="row">
       <h3>Ficha de patrón</h3>
       <span class="mini right" id="patFormMode">Modo: alta</span>
     </div>
+    <dl id="patCertDetail" class="grid g-3" hidden></dl>
     <div class="grid g-3" style="margin-top:8px">
       <div>
         <label>Código de patrón *</label>
@@ -160,9 +166,9 @@
       </div>
 
       <div>
-        <label>Incertidumbre expandida U(k=2) <span class="required-flag">· dato de certificado</span></label>
+        <label>Incertidumbre declarada (unidad del patrón)</label>
         <input id="patUk2" type="text" inputmode="decimal" placeholder="Ej.: 0.002" />
-        <div class="field-help">Introduce el valor trazable del certificado del patrón. No se calcula ni se inventa desde esta pantalla.</div>
+        <div class="field-help">Para certificados con varios puntos, consulta los resultados por punto.</div>
       </div>
       <div>
         <label>Fecha última calibración</label>
@@ -176,9 +182,8 @@
       <div>
         <label>Estado del patrón</label>
         <select id="patEstado">
-          <option value="vigente">Vigente</option>
-          <option value="proximo">Próximo a vencer</option>
-          <option value="fuera">Fuera de calibración</option>
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
         </select>
       </div>
       <div style="grid-column:1/-1">
@@ -186,10 +191,9 @@
         <textarea id="patNota" rows="2" placeholder="Nº de certificado, laboratorio emisor, correcciones aplicables, observaciones o restricciones de uso..."></textarea>
       </div>
     </div>
-    <div class="metrology-note"><strong>Regla TMP:</strong> esta ficha identifica la referencia trazable y su U(k=2). Un patrón sin incertidumbre válida, fecha de calibración o próxima calibración se marcará como <strong>TRAZABILIDAD INCOMPLETA</strong>. La pantalla no modifica fórmulas de MT15/MT16.</div>
+    <p class="mini">Las fechas de un certificado registrado se consultan en su ficha.</p>
     <div class="row" style="margin-top:12px;justify-content:flex-end">
       <button id="btnPatNuevo" class="btn secondary">Nuevo</button>
-      <button id="btnPatEliminar" class="btn danger">Eliminar</button>
       <button id="btnPatGuardar" class="btn">Guardar</button>
     </div>
   </div>
@@ -198,6 +202,7 @@
 <div id="toast" class="toast"></div>
 
 <script type="module">
+import {cargarAgendaPatrones, estadoPatron, etiquetasPatron, requiereAtencion} from "./patrones_vigencia.mjs?v=agenda";
 /* ========= CONFIG SUPABASE ========= */
 const SUPABASE_URL = "https://uukxdslfmxesufuxjzvt.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV1a3hkc2xmbXhlc3VmdXhqenZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjExMjg5MjksImV4cCI6MjA3NjcwNDkyOX0.7bmDUEQTfl6Y5jdzORyFZUFtOs7GM0dNdfp1zsURkWw"; // pon aquí tu anon key completa
@@ -242,34 +247,19 @@ function parseNum(v){
   const n = Number(String(v).trim().replace(',','.'));
   return Number.isFinite(n) ? n : null;
 }
-function estadoDerivadoPatron(p){
-  const prox = p?.proxima_calibracion ? new Date(p.proxima_calibracion + "T00:00:00") : null;
-  if (!prox || Number.isNaN(+prox)) return p?.estado_cal || p?.estado || "vigente";
-  const hoy = new Date(); hoy.setHours(0,0,0,0);
-  const dias = Math.ceil((prox-hoy)/86400000);
-  if (dias < 0) return "fuera";
-  if (dias <= 30) return "proximo";
-  return "vigente";
-}
-function trazabilidadPatron(p){
-  const u = parseNum(p?.u_k2);
-  const faltan=[];
-  if (!(u>0)) faltan.push("U(k=2)");
-  if (!p?.fecha_calibracion) faltan.push("fecha calibración");
-  if (!p?.proxima_calibracion) faltan.push("próxima calibración");
-  return {ok:faltan.length===0, faltan};
-}
-function renderResumenPatrones(){
-  const arr=state.patrones||[];
-  let vig=0,pro=0,fuera=0,inc=0;
-  arr.forEach(p=>{
-    const e=estadoDerivadoPatron(p);
-    if(e==="fuera") fuera++; else if(e==="proximo") pro++; else vig++;
-    if(!trazabilidadPatron(p).ok) inc++;
-  });
-  const set=(id,v)=>{const el=$(id); if(el) el.textContent=v;};
-  set("#patKpiTotal",arr.length);set("#patKpiVigentes",vig);set("#patKpiProximos",pro);set("#patKpiFuera",fuera);set("#patKpiIncompletos",inc);
-}
+const estados = ["todos","vigente","proximo","fuera","revision","avisos","inactivo"];
+const solicitado = new URLSearchParams(location.search).get("estado");
+let filtroEstado = estados.includes(solicitado) ? solicitado : "todos";
+let agendaDisponible = false;
+const esc = value => String(value ?? "—").replace(/[&<>"']/g, c=>({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[c]);
+const fechaVisible = value => fmtFecha(value).split("-").reverse().join("/");
+const numero = new Intl.NumberFormat("es-ES",{maximumFractionDigits:9});
+const esRevision = e => e==="pendiente" || e==="noConforme";
+const orden = ["fuera","noConforme","proximo","pendiente","vigente","inactivo"];
+const textoU = p => p.puntos.length ? `${p.puntos.length} valores por punto`
+  : parseNum(p.incertitud_certificada)>0 ? `${numero.format(p.incertitud_certificada)} ${p.unidad || ""} (k=${p.factor_cobertura || p.factor_k || "—"})` : "—";
 
 /* ========= SUPABASE CLIENT ========= */
 let supabase = null;
@@ -299,52 +289,54 @@ async function cargarFamiliasPatron(){
   if(dl) dl.innerHTML=state.familias.map(f=>`<option value="${String(f).replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"></option>`).join("");
 }
 async function cargarPatrones(){
-  await ensureSupabase();
-  if (!supabase){
-    state.patrones = [];
-    renderTablaPatrones();
-    return;
-  }
-  const { data, error } = await supabase
-    .from("patrones")
-    .select("*")
-    .order("codigo",{ascending:true});
-  if (error){
+  const cliente=await ensureSupabase();
+  try {
+    if (!cliente) throw new Error("Sin conexión a Supabase.");
+    state.patrones=await cargarAgendaPatrones(cliente,{detalle:true});
+    agendaDisponible=true;
+  } catch (error) {
     console.error(error);
-    showToast("Error al cargar patrones", true);
+    state.patrones=[];
+    agendaDisponible=false;
+    setBadge(false);
   }
-  state.patrones = data || [];
   renderTablaPatrones();
 }
-function renderTablaPatrones(){
-  const tbody=$("#patronesRows");
-  const filtro = ($("#searchPatron").value || "").toLowerCase();
-  tbody.innerHTML = state.patrones
-    .filter(p=>{
-      if (!filtro) return true;
-      return (p.codigo||"").toLowerCase().includes(filtro) ||
-             (p.descripcion||"").toLowerCase().includes(filtro);
-    })
-    .map(p=>{
-      const estado = estadoDerivadoPatron(p);
-      const tr = trazabilidadPatron(p);
-      let dotClass="dot-ok";
-      if (estado==="proximo") dotClass="dot-warn";
-      if (estado==="fuera") dotClass="dot-bad";
 
-      return `
-        <tr data-id="${p.id||""}">
-          <td>${p.codigo||"—"}</td>
-          <td>${p.descripcion||"—"}</td>
-          <td>${p.familia||"—"}</td>
-          <td>${p.u_k2 ?? "—"}</td>
-          <td>${fmtFecha(p.fecha_calibracion)}</td>
-          <td>${fmtFecha(p.proxima_calibracion)}</td>
-          <td><span class="pill"><span class="status-dot ${dotClass}"></span>${estado}</span></td>
-          <td>${tr.ok ? '<span class="trace-ok">✓ Completa</span>' : `<span class="trace-warn" title="Falta: ${tr.faltan.join(', ')}">⚠ Incompleta</span>`}</td>
-        </tr>`;
-    }).join('');
-  renderResumenPatrones();
+function renderTablaPatrones(){
+  const filtro=($("#searchPatron").value || "").trim().toLowerCase();
+  const todos=state.patrones.map(p=>({p,...estadoPatron(p)}));
+  const counts={
+    patKpiTotal:todos.length,
+    patKpiVigentes:todos.filter(x=>x.estado==="vigente").length,
+    patKpiProximos:todos.filter(x=>x.estado==="proximo").length,
+    patKpiFuera:todos.filter(x=>x.estado==="fuera").length,
+    patKpiIncompletos:todos.filter(x=>esRevision(x.estado)).length,
+    patKpiInactivos:todos.filter(x=>x.estado==="inactivo").length
+  };
+  for (const [id,total] of Object.entries(counts)) $("#"+id).textContent=agendaDisponible ? total : "—";
+  for (const button of $$("[data-estado]")) button.setAttribute("aria-pressed", String(button.dataset.estado===filtroEstado));
+  const visibles=todos.filter(({p,estado})=>{
+    const coincideEstado=filtroEstado==="todos" || filtroEstado===estado ||
+      (filtroEstado==="revision" && esRevision(estado)) || (filtroEstado==="avisos" && requiereAtencion(estado));
+    return coincideEstado && [p.codigo,p.descripcion,p.familia,p.numero_certificado]
+      .some(v=>String(v ?? "").toLowerCase().includes(filtro));
+  }).sort((a,b)=>orden.indexOf(a.estado)-orden.indexOf(b.estado) ||
+    (Number.isFinite(a.dias) && Number.isFinite(b.dias) ? a.dias-b.dias : 0));
+  $("#agendaEstado").textContent=agendaDisponible
+    ? `${filtroEstado==="avisos" ? "Mostrando avisos · " : ""}${visibles.length} de ${todos.length} patrones`
+    : "No se pudo cargar la agenda. Pulsa Refrescar para reintentar.";
+  $("#patronesRows").innerHTML=visibles.map(({p,estado,dias})=>{
+    const color=estado==="vigente" ? "dot-ok" : ["fuera","noConforme"].includes(estado) ? "dot-bad" : estado==="inactivo" ? "" : "dot-warn";
+    const aviso=estado==="fuera" ? `Hace ${-dias} días` : estado==="proximo" ? (dias===0 ? "Vence hoy" : `En ${dias} días`) : "";
+    return `<tr data-id="${esc(p.id)}">
+      <td><button class="pattern-link" type="button">${esc(p.codigo)}</button></td>
+      <td>${esc(p.descripcion)}</td><td>${esc(p.familia)}</td><td>${esc(textoU(p))}</td>
+      <td>${fechaVisible(p.ultima)}</td><td>${fechaVisible(p.proxima)}${aviso ? `<div class="mini">${aviso}</div>` : ""}</td>
+      <td><span class="pill"><span class="status-dot ${color}"></span>${etiquetasPatron[estado]}</span></td>
+      <td>${p.certificado_id ? esc(p.numero_certificado) : '<span class="trace-warn">Sin certificado</span>'}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="8">${agendaDisponible ? "No hay patrones para este filtro." : "Agenda no disponible"}</td></tr>`;
 }
 
 
@@ -357,7 +349,9 @@ function limpiarPatForm(){
   $("#patUk2").value="";
   $("#patFechaCal").value="";
   $("#patProxCal").value="";
-  $("#patEstado").value="vigente";
+  $("#patEstado").value="activo";
+  $("#patCertDetail").hidden=true;
+  for (const selector of ["#patUk2","#patFechaCal","#patProxCal"]) $(selector).readOnly=false;
   $("#patNota").value="";
   $("#patFormMode").textContent="Modo: alta";
 }
@@ -366,11 +360,46 @@ function cargarPatEnForm(p){
   $("#patCodigo").value = p.codigo || "";
   $("#patDescripcion").value = p.descripcion || "";
   $("#patFamilia").value = p.familia || "";
-  $("#patUk2").value = (p.u_k2 ?? "") || "";
-  $("#patFechaCal").value = fmtFecha(p.fecha_calibracion)!=="—" ? fmtFecha(p.fecha_calibracion) : "";
-  $("#patProxCal").value = fmtFecha(p.proxima_calibracion)!=="—" ? fmtFecha(p.proxima_calibracion) : "";
-  $("#patEstado").value = p.estado_cal || p.estado || "vigente";
-  $("#patNota").value = p.nota || "";
+  $("#patUk2").value=p.incertitud_certificada ?? "";
+  $("#patFechaCal").value=p.ultima ?? "";
+  $("#patProxCal").value=p.proxima ?? "";
+  $("#patEstado").value=p.activo===false ? "inactivo" : "activo";
+  $("#patNota").value=p.trazabilidad || "";
+  for (const selector of ["#patUk2","#patFechaCal","#patProxCal"]) $(selector).readOnly=Boolean(p.certificado_id);
+  const detalle=$("#patCertDetail");
+  detalle.hidden=false;
+  detalle.replaceChildren();
+  for (const [label,value] of [
+    ["Fabricante / modelo",[p.fabricante,p.modelo].filter(Boolean).join(" · ")],
+    ["N.º de serie",p.numero_serie], ["Alcance",p.rango],
+    ["Certificado",p.certificado_id && p.numero_certificado], ["Laboratorio",p.laboratorio],
+    ["Acreditación",p.acreditacion]
+  ]) {
+    const field=document.createElement("div");
+    const term=document.createElement("dt");
+    const description=document.createElement("dd");
+    term.textContent=label;
+    description.textContent=value || "—";
+    field.append(term,description);
+    detalle.append(field);
+  }
+  if (/^https?:\/\//i.test(p.archivo_url || "")) {
+    const link=document.createElement("a");
+    link.href=p.archivo_url;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent="Abrir certificado";
+    detalle.append(link);
+  }
+  if (p.puntos.length) {
+    const points=document.createElement("details");
+    points.style.gridColumn="1/-1";
+    points.innerHTML=`<summary>Ver ${p.puntos.length} valores registrados</summary><div class="table-scroll"><table>
+      <thead><tr><th>Nominal</th><th>Corrección</th><th>U expandida</th><th>k</th></tr></thead>
+      <tbody>${p.puntos.map(x=>`<tr>${[x.nominal,x.correccion,x.incertidumbre].map(v=>`<td>${v==null?"—":numero.format(v)+" "+esc(x.unidad)}</td>`).join("")}<td>${esc(x.k)}</td></tr>`).join("")}</tbody>
+    </table></div>`;
+    detalle.append(points);
+  }
   $("#patFormMode").textContent="Modo: edición";
 }
 async function guardarPatron(){
@@ -380,11 +409,6 @@ async function guardarPatron(){
   const uk2 = $("#patUk2").value.trim();
   const fecha_calibracion = $("#patFechaCal").value || null;
   const proxima_calibracion = $("#patProxCal").value || null;
-  let estado = $("#patEstado").value;
-  if (proxima_calibracion){
-    estado = estadoDerivadoPatron({proxima_calibracion, estado_cal:estado});
-    $("#patEstado").value = estado;
-  }
   const nota = $("#patNota").value.trim();
 
   if (!codigo || !descripcion){
@@ -406,16 +430,11 @@ async function guardarPatron(){
     return;
   }
 
-  const payload = {
-    codigo,
-    descripcion,
-    familia,
-    u_k2: uNum,
-    fecha_calibracion,
-    proxima_calibracion,
-    estado_cal: estado,
-    nota
-  };
+  const ficha = state.patrones.find(p=>p.id===state.selectedId);
+  const payload = {codigo, descripcion, familia, activo:$("#patEstado").value==="activo", trazabilidad:nota};
+  if (!ficha?.certificado_id) Object.assign(payload,{
+    incertitud_certificada:uNum, fecha_ultima_cal:fecha_calibracion, fecha_proxima_cal:proxima_calibracion
+  });
 
   let error;
   if (state.selectedId){
@@ -437,57 +456,29 @@ async function guardarPatron(){
   }else{
     showToast("Patrón guardado correctamente.");
     await cargarFamiliasPatron();
-cargarPatrones();
-    limpiarPatForm();
-  }
-}
-async function eliminarPatron(){
-  if (!state.selectedId){
-    showToast("Selecciona un patrón primero.", true);
-    return;
-  }
-  await ensureSupabase();
-  if (!supabase) return;
-  const p = state.patrones.find(x=>String(x.id)===String(state.selectedId));
-  try{
-    const {count,error:refErr}=await supabase.from("calibracion_patrones").select("id",{count:"exact",head:true}).eq("patron_id",state.selectedId);
-    if(!refErr && count>0){
-      showToast(`No se puede eliminar: patrón usado en ${count} calibración(es).`, true);
-      return;
-    }
-  }catch(e){ console.warn("No se pudo verificar calibracion_patrones",e); }
-  const codigoConf = prompt(`Para eliminar definitivamente el patrón escribe su código: ${p?.codigo||""}`);
-  if (codigoConf !== (p?.codigo||"")){
-    showToast("Eliminación cancelada: el código no coincide.", true);
-    return;
-  }
-  const { error } = await supabase
-    .from("patrones")
-    .delete()
-    .eq("id", state.selectedId);
-  if (error){
-    console.error(error);
-    showToast("Error al eliminar patrón.", true);
-  }else{
-    showToast("Patrón eliminado.");
     await cargarPatrones();
     limpiarPatForm();
   }
 }
-
 /* ========= EVENTOS ========= */
 $("#btnRefrescarPat").addEventListener("click", cargarPatrones);
 $("#searchPatron").addEventListener("input", renderTablaPatrones);
 $("#btnPatNuevo").addEventListener("click", limpiarPatForm);
 $("#btnPatGuardar").addEventListener("click", guardarPatron);
-$("#btnPatEliminar").addEventListener("click", eliminarPatron);
+for (const button of $$("[data-estado]")) button.addEventListener("click",()=>{
+  filtroEstado=button.dataset.estado;
+  renderTablaPatrones();
+});
 
 $("#patronesRows").addEventListener("click", ev=>{
   const tr = ev.target.closest("tr");
   if (!tr) return;
   const id = tr.dataset.id;
   const p = state.patrones.find(x=> String(x.id)===String(id));
-  if (p) cargarPatEnForm(p);
+  if (p) {
+    cargarPatEnForm(p);
+    $("#fichaPatron").focus();
+  }
 });
 
 /* ========= ARRANQUE ========= */

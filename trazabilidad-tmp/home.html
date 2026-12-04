@@ -471,6 +471,8 @@
     .program-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.14);}
     .program-menu-grid{display:grid;grid-template-columns:repeat(8,minmax(92px,1fr));gap:8px;}
     .program-card{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:12px;color:#123b61;font-size:10.5px;font-weight:850;text-align:center;padding:7px 5px;box-shadow:0 5px 14px rgba(15,56,93,.05);transition:.16s ease;}
+    .pattern-home-alert{border-radius:8px;padding:2px 6px;background:#fff2cf;color:#773900;font-size:.88em}
+    .pattern-home-alert[data-urgent="true"]{background:#ffebeb;color:#9e2525}
     .program-card:hover{transform:translateY(-2px);border-color:#9fc3ef;box-shadow:0 9px 20px rgba(15,56,93,.10);}
     .program-card.active{background:linear-gradient(135deg,#edf5ff,#fff);border-color:#8db9ef;}
     .program-card-accent{background:linear-gradient(135deg,#eefbf5,#fff);border-color:#9adab8;}
@@ -621,7 +623,7 @@
         <a class="program-card program-card-accent" href="reposiciones.html"><span class="program-ico">🛒</span><span>Necesidades laboratorio</span></a>
         <a class="program-card" href="movimiento.html"><span class="program-ico">↔</span><span>Movimientos</span></a>
         <a class="program-card" href="calibraciones.html"><span class="program-ico">◎</span><span>Centro calibración</span></a>
-        <a class="program-card" href="App_Patrones_TMP.html"><span class="program-ico">▧</span><span>Patrones</span></a>
+        <a class="program-card" id="home-pattern-link" href="App_Patrones_TMP.html"><span class="program-ico">▧</span><span>Patrones</span><span id="home-pattern-alert" class="pattern-home-alert" hidden></span></a>
         <a class="program-card" href="App_Familias_TMP.html"><span class="program-ico">▣</span><span>Familias</span></a>
         <a class="program-card" href="equipos-referencia-consulta.html"><span class="program-ico">☷</span><span>Equipos / Buscar</span></a>
         <a class="program-card program-card-accent" href="inventario_valoracion.html"><span class="program-ico">€</span><span>Inventario & Valor</span></a>
@@ -746,7 +748,25 @@
 import { equipoQrHtml } from "./equipo_qr.mjs";
 import { loadAllInstruments, nombreMaquina } from "./instrumentos_loader.mjs?v=maquinas";
 import { CAMPOS_INVENTARIO, estadoVigencia, esEquipoRetirado, tipoUbicacionEquipo } from "./vigencia_instrumento.mjs?v=mt17-agenda";
+import { cargarAgendaPatrones, estadoPatron, requiereAtencion } from "./patrones_vigencia.mjs?v=agenda";
   const supabase = window.supabase;
+  if (supabase) cargarAgendaPatrones(supabase).then(patterns=>{
+    const states=patterns.map(p=>estadoPatron(p).estado);
+    const alerts=states.filter(requiereAtencion);
+    if (!alerts.length) return;
+    const expired=alerts.filter(e=>e==="fuera").length;
+    const soon=alerts.filter(e=>e==="proximo").length;
+    const review=alerts.length-expired-soon;
+    const badge=document.getElementById("home-pattern-alert");
+    badge.textContent=[
+      expired && `${expired} ${expired===1 ? "vencido" : "vencidos"}`,
+      soon && `${soon} ${soon===1 ? "próximo" : "próximos"}`,
+      review && `${review} en revisión`
+    ].filter(Boolean).join(" · ");
+    badge.dataset.urgent=String(expired>0 || alerts.includes("noConforme"));
+    badge.hidden=false;
+    document.getElementById("home-pattern-link").href="App_Patrones_TMP.html?estado=avisos";
+  }).catch(error=>console.warn("No se pudo consultar la agenda de patrones",error));
 
 
   // ===== CONSULTAS: contraseña simple + avisos de nuevos mensajes =====
