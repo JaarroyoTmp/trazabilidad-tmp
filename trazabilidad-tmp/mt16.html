@@ -18,7 +18,7 @@ import "./config.mjs";
 import {mt16Access,publishMT16,listCloudMT16,loadCloudMT16} from "./mt16_cloud.js?v=sin-firma";
 import {listLocalVerifications, saveLocalVerification} from "./mt16_local.js";
 import {planMT16Control} from "./mt16_control.js";
-import {buildFormalMT16Report} from "./mt16_report.js?v=sin-firma";
+import {buildFormalMT16Report} from "./mt16_report.js?v=proxima-calibracion";
 import {evaluateMT16PeriodicVerification,resolveMT16VerificationAutomation,resolveMT16CriterionIdentity,validateMT16CriterionConfiguration,resolveMT16ServiceLimits,resolveMT16PlugLimitReference,calculateMT16AutomaticUncertainty,calculateMT16WireGeometry} from './calibraciones_mt15%20copy/core/metrology_core/procedure_rules/mt16_tampon_roscado.js?v=AUTO-09.23';
 import {resolveFamily} from './calibraciones_mt15%20copy/core/metrology_core/mt16_family_resolver.js';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

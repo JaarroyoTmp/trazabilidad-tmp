@@ -11,15 +11,22 @@ export function mt17ReportNumber({id, fecha}) {
 export async function loadCloudMT17(id) {
   const {data, error} = await table().select('id,instrumento_id,fecha,resultado,equipo_snapshot,datos').eq('id', id).maybeSingle();
   if (error) throw error;
+  if (data?.resultado==="APTO" && !Object.hasOwn(data.datos || {}, "fecha_proxima_calibracion")) {
+    const {data:equipment}=await window.supabase.from("instrumentos")
+      .select("fecha_calibracion,fecha_calibracion_apta_mt17,fecha_proxima_calibracion")
+      .eq("id",data.instrumento_id).maybeSingle();
+    if (equipment?.fecha_calibracion===data.fecha && equipment.fecha_calibracion_apta_mt17===data.fecha) {
+      data.datos={...data.datos,fecha_proxima_calibracion:equipment.fecha_proxima_calibracion};
+    }
+  }
   return data;
 }
 
 export async function publishMT17(record) {
   const {error} = await table().insert(record);
-  if (!error) return;
-  // A request can reach Supabase even when its response is lost.
   const stored = await loadCloudMT17(record.id);
-  if (!stored) throw error;
+  if (!stored) throw error || new Error("No se pudo confirmar el registro MT17.");
+  return stored;
 }
 
 export async function listCloudMT17() {
@@ -49,6 +56,10 @@ export function reportDocument(record, title, content, scope = '', module = 'MT1
   const date = record.fecha.split('-').reverse().join('/');
   const result = record.resultado;
   const isTrial = result === 'PENDIENTE';
+  const next=record.datos.fecha_proxima_calibracion;
+  const nextDate=result==='APTO'
+    ? (/^\d{4}-\d{2}-\d{2}$/.test(next ?? '') ? next.split('-').reverse().join('/') : 'Sin fecha registrada')
+    : result==='NO APTO' ? 'No renovada · resultado NO APTO' : 'Pendiente de dictamen';
   const decisionClass = result === 'APTO' ? 'pass' : result === 'NO APTO' ? 'fail' : 'pending';
   return `<!doctype html>
 <html lang="es">
@@ -105,6 +116,7 @@ ${reportSignoffStyles}
 </header>
 <div class="document-fields">
   <p><b>${isTrial ? 'Fecha del ensayo' : 'Fecha de calibración'}</b> · ${escape(date)}</p>
+  <p><b>Próxima calibración</b> · ${escape(nextDate)}</p>
   <p><b>Realizado por</b> · ${escape(record.datos.operario || 'Sin identificar')}</p>
   <p><b>Laboratorio interno TMP</b> · ${tmpLabAddress}</p>
 </div>

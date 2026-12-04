@@ -1,4 +1,4 @@
-import {reportDocument,reportTable} from "./mt17_reports.js?v=plantilla-mt18";
+import {reportDocument,reportTable} from "./mt17_reports.js?v=proxima-calibracion";
 
 const escape=value=>String(value ?? "—").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const format=new Intl.NumberFormat("es-ES",{maximumFractionDigits:9});
@@ -7,7 +7,7 @@ const mm=value=>Number.isFinite(value) ? format.format(value) : "—";
 export function buildMT18Report(certificate) {
   const {solicitud:p,equipo,patron,puntos,proxima,resolucion}=certificate.datos;
   const scope=p.tipo==="interior" ? "Interiores · Tres contactos" : "Exteriores · Medición directa con banco";
-  const record={fecha:p.fecha,resultado:certificate.estado_final,equipo_snapshot:equipo,datos:{operario:p.operario}};
+  const record={fecha:p.fecha,resultado:certificate.estado_final,equipo_snapshot:equipo,datos:{operario:p.operario,fecha_proxima_calibracion:proxima}};
   const content=`
     <h2>Equipo y patrón</h2>
     <div class="document-fields">
@@ -18,7 +18,6 @@ export function buildMT18Report(certificate) {
       <p><b>Patrón</b> · ${escape(patron.codigo)} · ${escape(patron.descripcion)}</p>
       <p><b>Certificado del patrón</b> · ${escape(patron.certificado)}</p>
       <p><b>Patrón válido hasta</b> · ${escape(patron.vigencia)}</p>
-      <p><b>Próxima calibración</b> · ${escape(proxima)}</p>
     </div>
     <h2>Método y criterio</h2>
     <p>Manual MT-15 · revisión 04 · capítulo ${p.tipo==="interior" ? "13" : "2"}</p>

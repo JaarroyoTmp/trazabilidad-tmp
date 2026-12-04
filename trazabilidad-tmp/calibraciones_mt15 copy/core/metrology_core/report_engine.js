@@ -768,7 +768,7 @@ export function buildCertificateHTML(data = {}) {
 
       <div class="item">
         <div class="k">Próxima calibración</div>
-        <div class="v">${dateES(fechaProx)}</div>
+        <div class="v">${fechaProx ? dateES(fechaProx) : "Sin fecha registrada"}</div>
       </div>
     </div>
   </div>

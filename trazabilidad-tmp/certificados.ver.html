@@ -1197,18 +1197,27 @@ import { ponerQrEquipo } from "./equipo_qr.mjs";
       return;
     }
 
+    const getLinkedDate = async () => {
+      if (!cert.calibracion_id) return null;
+      const {data} = await supabase.from("calibraciones").select("fecha_proxima")
+        .eq("id",cert.calibracion_id).maybeSingle();
+      return data?.fecha_proxima ?? null;
+    };
+
     if (cert.version_motor === "MT18") {
-      const {buildMT18Report} = await import("./mt18_reports.js");
+      const {buildMT18Report} = await import("./mt18_reports.js?v=proxima-calibracion");
+      const proxima=cert.datos?.proxima || await getLinkedDate();
       document.open();
-      document.write(buildMT18Report(cert));
+      document.write(buildMT18Report({...cert,datos:{...cert.datos,proxima}}));
       document.close();
       return;
     }
 
     if (cert.version_motor === "MT15" && cert.datos?.pauta?.procedimiento === "MT15-CAP-08") {
-      const {buildCertificateHTML} = await import("./calibraciones_mt15%20copy/core/metrology_core/report_engine.js");
+      const {buildCertificateHTML,getFechaProxima} = await import("./calibraciones_mt15%20copy/core/metrology_core/report_engine.js?v=proxima-calibracion");
+      const proxima=getFechaProxima(cert.datos) || await getLinkedDate();
       document.open();
-      document.write(buildCertificateHTML({...cert.datos, numero_certificado:cert.numero}));
+      document.write(buildCertificateHTML({...cert.datos,proxima_calibracion:proxima,numero_certificado:cert.numero}));
       document.close();
       return;
     }
@@ -1240,6 +1249,7 @@ import { ponerQrEquipo } from "./equipo_qr.mjs";
       setPdfAvailability(false);
     }
 
+    elFechaProx.textContent = "Sin fecha registrada";
     let cal = null;
     if (cert.calibracion_uid) {
       const { data: calData, error: errCal } = await supabase
@@ -1253,13 +1263,14 @@ import { ponerQrEquipo } from "./equipo_qr.mjs";
       }
     }
 
+    const fechaProxima = cal?.fecha_proxima || cal?.proxima_calibracion || cal?.fecha_proxima_calibracion || await getLinkedDate();
+    if (fechaProxima) elFechaProx.textContent = fmtDate(fechaProxima);
     if (cal) {
       elInsCodigo.textContent = safeText(cal.codigo_instrumento || cal.instrumento_codigo);
       ponerQrEquipo($("#qrCertificado"), cal.codigo_instrumento || cal.instrumento_codigo);
       elInsDescripcion.textContent = safeText(cal.instrumento_descripcion || cal.instrumento);
       elClienteNombre.textContent = safeText(cal.cliente_nombre || cal.cliente);
       elFechaCal.textContent = fmtDate(cal.fecha_calibracion || cal.fecha);
-      elFechaProx.textContent = fmtDate(cal.fecha_proxima || cal.proxima_calibracion);
       elFirmanteTec.textContent = safeText(cal.firmante_tecnico || cal.operario);
       elFirmanteRev.textContent = safeText(cal.firmante_revision || cal.responsable);
 

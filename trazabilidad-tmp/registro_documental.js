@@ -1,5 +1,5 @@
 import { ponerQrEquipo } from "./equipo_qr.mjs";
-import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=referencias';
+import {downloadMT17, listCloudMT17, loadCloudMT17, mt17ReportNumber} from './mt17_reports.js?v=proxima-calibracion';
 import {loadCloudMT16, mt16Access} from './mt16_cloud.js?v=sin-firma';
 
 const el = id => document.getElementById(id);

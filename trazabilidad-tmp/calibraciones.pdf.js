@@ -547,7 +547,7 @@ function normalizarInstrumento(src = {}) {
       formatearFechaFlexible(src.fechaUltima || src.fecha_calibracion || src.fecha_ultima_cal)
     ),
     fechaProxima: valorSeguro(
-      formatearFechaFlexible(src.fechaProxima || src.fecha_proxima_calibracion)
+      formatearFechaFlexible(src.fechaProxima || src.fecha_proxima_calibracion || src.fecha_proxima || src.proxima_calibracion)
     )
   };
 }

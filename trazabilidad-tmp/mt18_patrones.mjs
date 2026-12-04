@@ -54,6 +54,18 @@ export function mt18PatternValues(pattern,nominal,interior) {
   return Number.isFinite(result.correction) && result.uncertainty>0 && result.coverage>0 ? result : null;
 }
 
+export function selectMT18Pattern(catalog, nominals, interior, division, date) {
+  const maxU=interior ? (division===0.01 ? 0.002 : 0.0005) : Infinity;
+  const eligible=catalog.filter(p=>matchesMT18Pattern(p,interior) && !mt18PatternIssue(p,nominals,interior,date))
+    .map(pattern=>({pattern,u:Math.max(...nominals.map(n=>mt18PatternValues(pattern,n,interior).uncertainty))}))
+    .filter(candidate=>candidate.u<=maxU);
+  return eligible.sort((a,b)=>{
+    const priority = Number(!interior && b.pattern.codigo===MT18_PRIMARY_BANK) -
+      Number(!interior && a.pattern.codigo===MT18_PRIMARY_BANK);
+    return priority || a.u-b.u;
+  })[0]?.pattern ?? null;
+}
+
 export function mt18PatternIssue(pattern,nominals,interior,date) {
   if (!pattern.certificado_id || !pattern.numero_certificado || !pattern.fecha_calibracion || !pattern.fecha_vencimiento) return "Certificado incompleto";
   if (pattern.conforme===false) return "Certificado no conforme";
