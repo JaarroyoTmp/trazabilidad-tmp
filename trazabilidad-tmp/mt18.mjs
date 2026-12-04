@@ -31,6 +31,7 @@ let catalog;
 let catalogRequest;
 let currentMethod;
 let approvedSettings;
+let approvedEquipmentLimits;
 let settingsRequest;
 let settingsUnavailable=false;
 let settingsNeedSession=false;
@@ -103,6 +104,7 @@ function applySettings({restoreDraft=false}={}) {
 }
 async function loadSettings() {
   approvedSettings=null;
+  approvedEquipmentLimits=null;
   settingsUnavailable=false;
   settingsNeedSession=false;
   settingsRequest=null;
@@ -118,10 +120,18 @@ async function loadSettings() {
       settingsNeedSession=true;
       return;
     }
-    const {data,error}=await window.supabase.from(configurationTable).select(Object.values(settingsColumns).join(","))
-      .match(identity).maybeSingle();
-    if (error) throw error;
+    const [group,equipmentCriteria]=await Promise.all([
+      window.supabase.from(configurationTable).select(Object.values(settingsColumns).join(","))
+        .match(identity).maybeSingle(),
+      window.supabase.from("mt18_limites_equipo")
+        .select("correccion_max_mm,incertidumbre_max_mm,referencia,aprobado_el")
+        .eq("instrumento_id",worksheet.equipment.id).maybeSingle()
+    ]);
     if (settingsRequest!==request) return;
+    if (equipmentCriteria.error) console.warn("No se pudieron consultar los límites del equipo",equipmentCriteria.error);
+    approvedEquipmentLimits=equipmentCriteria.data;
+    const {data,error}=group;
+    if (error) throw error;
     if (data) {
       approvedSettings=settingsValues(data);
       if (matchesSettings(before)) writeSettings(approvedSettings);
@@ -460,9 +470,25 @@ function updateWorksheet() {
     anillo:worksheet.interior ? worksheet.nominals[0] : null,
     series:reused ? [series[0],null] : series
   } : null;
+  const completed=evaluations.every(Boolean) && !reasons.length;
+  const internalSummary=$("internal-comparison");
+  let internalComparison=null;
+  internalSummary.textContent="";
+  if (approvedEquipmentLimits) {
+    const limits={correction:Number(approvedEquipmentLimits.correccion_max_mm),uncertainty:Number(approvedEquipmentLimits.incertidumbre_max_mm)};
+    const scope=`|corrección| ≤ ${precision.format(limits.correction)} mm · U ≤ ${precision.format(limits.uncertainty)} mm`;
+    internalSummary.textContent=`Límites internos de calibración del equipo · ${scope}`;
+    if (completed) {
+      const points=evaluations.slice(1);
+      const accepted=points.every(point=>micrometerAccepted(point,limits));
+      internalComparison={...approvedEquipmentLimits,dentro_de_limites:accepted};
+      internalSummary.textContent=`Comparación interna · ${accepted ? "Dentro de los límites" : "Fuera de los límites"} · ${scope}`;
+    }
+  }
   pendingRecord=!acceptanceReady && found && !reasons.length && evaluations.every(Boolean) ? {
     instrumento_id:worksheet.equipment.id, alcance:settingsScope(), fecha:date, certificado_id:found.certificado_id,
     datos:{campos:draftFields(), certificado:found.numero_certificado, patron:found.codigo, patron_por_punto:values,
+      ...(internalComparison && {comparacion_interna:internalComparison}),
       resultados:worksheet.points.map(([punto,nominal],index)=>({punto,nominal,...evaluations[index]}))}
   } : null;
   const storedPending=pendingRecord && pendingSaved===JSON.stringify(pendingRecord);
@@ -477,13 +503,16 @@ function updateWorksheet() {
   else if (!saving && !published) $("publication-status").textContent="";
   const decision=$("decision");
   const releaseReason=$("release-reason");
-  const completed=evaluations.every(Boolean) && !reasons.length;
-  const class2Reference=found?.codigo===MT18_PRIMARY_BANK && found.numero_certificado==="00275LAT 26-M0193"
+  const class2Reference=!approvedEquipmentLimits && found?.codigo===MT18_PRIMARY_BANK && found.numero_certificado==="00275LAT 26-M0193"
     && !worksheet.interior && worksheet.nominals.join(",")==="126,137.5,149";
   decision.dataset.result=result || (completed ? "NO LIBERAR" : "");
   decision.textContent=result ? `Dictamen · ${result}` : completed ? "NO LIBERAR PARA USO · Conformidad sin determinar" : "Dictamen pendiente";
   if (result || !completed) releaseReason.textContent="";
-  else if (class2Reference) {
+  else if (approvedEquipmentLimits) {
+    releaseReason.textContent=estimated
+      ? "La comparación aplica los límites internos aprobados. Para emitir el dictamen falta validar la medición directa con el GV y el tratamiento de los puntos intermedios."
+      : "La comparación aplica los límites internos aprobados. Para emitir el dictamen faltan el método y el criterio de cero aprobados.";
+  } else if (class2Reference) {
     // PR_TAR18 rev.05, certificate 00275LAT 26-M0193, section 3.2, U at k=2.
     const maxBankU=0.0006+0.0000016*Math.max(...worksheet.nominals);
     releaseReason.textContent=`Referencia evaluada · ISO 3611:2023, clase 2 (125–150 mm). Solo el GV ya aporta hasta ${precision.format(maxBankU)} mm de incertidumbre expandida. El máximo del ensayo sería 0,00075 mm. Para decidir con esta clase hace falta un método con menor incertidumbre o una verificación externa.`;
