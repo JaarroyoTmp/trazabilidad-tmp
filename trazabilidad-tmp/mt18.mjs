@@ -474,13 +474,22 @@ function updateWorksheet() {
   if (result && !found) $("publication-status").textContent="Para guardar el informe elige un patrón certificado del catálogo.";
   else if (!saving && !published) $("publication-status").textContent="";
   const decision=$("decision");
-  decision.dataset.result=result;
-  decision.textContent=result ? `Dictamen del registro local · ${result}`
-    : estimated
-      ? "GV · Las correcciones entre puntos del certificado son estimaciones. Puedes guardar las lecturas. El dictamen requiere validar el método de interpolación."
-    : !acceptanceReady && evaluations.some(Boolean)
-      ? "Resultados calculados. Puedes guardar las lecturas en Supabase. El dictamen está pendiente de la pauta de Calidad."
-      : "Dictamen pendiente";
+  const releaseReason=$("release-reason");
+  const completed=evaluations.every(Boolean) && !reasons.length;
+  const class2Reference=found?.codigo===MT18_PRIMARY_BANK && found.numero_certificado==="00275LAT 26-M0193"
+    && !worksheet.interior && worksheet.nominals.join(",")==="126,137.5,149";
+  decision.dataset.result=result || (completed ? "NO LIBERAR" : "");
+  decision.textContent=result ? `Dictamen · ${result}` : completed ? "NO LIBERAR PARA USO · Conformidad sin determinar" : "Dictamen pendiente";
+  if (result || !completed) releaseReason.textContent="";
+  else if (class2Reference) {
+    // PR_TAR18 rev.05, certificate 00275LAT 26-M0193, section 3.2, U at k=2.
+    const maxBankU=0.0006+0.0000016*Math.max(...worksheet.nominals);
+    releaseReason.textContent=`Referencia evaluada · ISO 3611:2023, clase 2 (125–150 mm). Solo el GV ya aporta hasta ${precision.format(maxBankU)} mm de incertidumbre expandida. El máximo del ensayo sería 0,00075 mm. Para decidir con esta clase hace falta un método con menor incertidumbre o una verificación externa.`;
+  } else {
+    releaseReason.textContent=estimated
+      ? "Las correcciones entre puntos del certificado son estimaciones. El dictamen requiere un método validado y un criterio de aceptación aprobado."
+      : "Falta un criterio de aceptación aprobado para este grupo. Puedes guardar las lecturas en Supabase.";
+  }
   $("issues").hidden=!reasons.length;
   $("issues").replaceChildren(...reasons.map(reason=>{
     const item=document.createElement("li");

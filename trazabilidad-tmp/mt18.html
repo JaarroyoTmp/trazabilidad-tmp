@@ -22,6 +22,9 @@ legend{padding:0 6px;font-weight:750}
 .check{display:flex;align-items:baseline;gap:8px;margin:10px 0}.check input{width:auto}
 .table-wrap{overflow:auto}.table-wrap table{min-width:640px}
 #series input{min-width:72px;padding:6px}
+#decision{font-weight:750}
+#decision[data-result="NO LIBERAR"]{background:#fff7e7;border:1px solid #edcd91;border-radius:8px;color:#774000;padding:8px 11px}
+#release-reason:empty{display:none}
 #decision[data-result="APTO"]{color:#146031}#decision[data-result="NO APTO"]{color:#a71925}
 button:disabled{opacity:.55;cursor:default}
 @media print{body,:root{background:#fff;color:#000}main{width:auto;margin:0}body a,button,#search-panel,#mt16-cloud-access{display:none!important}header{margin-top:0}.panel{padding:8px;break-inside:auto}fieldset,tr{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{min-width:0}input,select{border:0;padding:0}#series input{min-width:0;padding:0}}
@@ -77,6 +80,7 @@ button:disabled{opacity:.55;cursor:default}
     <h3>Lecturas del micrómetro (mm)</h3>
     <div class="table-wrap"><table><thead><tr><th>Punto</th><th>Nominal</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>L5</th><th>Corrección</th><th>U (k=2,87)</th></tr></thead><tbody id="series"></tbody></table></div>
     <p id="decision" role="status"></p>
+    <p id="release-reason"></p>
     <ul id="issues" hidden></ul>
     <button id="save-pending" type="button" disabled>Guardar lecturas en Supabase</button>
     <button id="print" type="button">Imprimir registro / PDF</button>
@@ -117,7 +121,7 @@ button:disabled{opacity:.55;cursor:default}
     <section id="mt16-cloud-access" data-on-save hidden></section>
   </section>
 </main>
-<script type="module" src="./mt18.mjs?v=gv-principal"></script>
+<script type="module" src="./mt18.mjs?v=decision-mt18"></script>
 <script type="module" src="./mt16_cloud_access.js"></script>
 </body>
 </html>
